@@ -1,4 +1,4 @@
-package vels.group.car.wash.model.dto.error;
+package vels.group.car.wash.model.dto.response;
 
 import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
