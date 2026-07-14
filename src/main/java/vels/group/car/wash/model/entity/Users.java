@@ -36,6 +36,10 @@ public class Users {
 
     String password;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "company_id")
+    Company company;
+
     @Builder.Default
     LocalDateTime createdAt = LocalDateTime.now();
 

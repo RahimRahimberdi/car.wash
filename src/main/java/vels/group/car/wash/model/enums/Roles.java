@@ -1,18 +1,19 @@
 package vels.group.car.wash.model.enums;
 
+import lombok.AccessLevel;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
-import lombok.NoArgsConstructor;
+import lombok.experimental.FieldDefaults;
 
 @Getter
 @AllArgsConstructor
-@NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public enum Roles {
     SUPER_ADMIN("Super Admin", "Супер Админ", "Super Admin"),
     COMPANY_MANAGER("Rahbar", "Лидер", "Manager"),
     EMPLOYEE("Ishchi", "Рабочий", "Employee");
 
-    private String uz;
-    private String ru;
-    private String en;
+    String uz;
+    String ru;
+    String en;
 }

@@ -12,7 +12,7 @@ import java.time.LocalDateTime;
 @AllArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class SuccessResponse<T> {
-    LocalDateTime timestamp;
+    LocalDateTime timestamp = LocalDateTime.now();
     int status;
     String message;
     T data;
