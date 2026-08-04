@@ -10,7 +10,7 @@ import java.util.Optional;
 @Repository
 public interface CompanyRepository extends JpaRepository<Company, Long> {
 
-    List<Company> findAllByActiveTrue();
+    List<Company> findAllByIsActiveIsTrue();
 
-    Optional<Company> findByIdAndActiveTrue(Long id);
+    Optional<Company> findByIdAndIsActiveIsTrue(Long id);
 }

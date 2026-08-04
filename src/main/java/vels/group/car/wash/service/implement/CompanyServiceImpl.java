@@ -48,18 +48,18 @@ public class CompanyServiceImpl implements CompanyService {
     @Override
     @Transactional(readOnly = true)
     public CompanyResponse findById(Long id) {
-        return map(companyRepository.findByIdAndActiveTrue(id).orElseThrow(() -> new NotFoundException("Company not found")));
+        return map(companyRepository.findByIdAndIsActiveIsTrue(id).orElseThrow(() -> new NotFoundException("Company not found")));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<CompanyResponse> findAll() {
-        return companyRepository.findAllByActiveTrue().stream().map(this::map).toList();
+        return companyRepository.findAllByIsActiveIsTrue().stream().map(this::map).toList();
     }
 
     @Override
     public void delete(Long id) {
-        Company company = companyRepository.findByIdAndActiveTrue(id).orElseThrow(() -> new NotFoundException("Company not found"));
+        Company company = companyRepository.findByIdAndIsActiveIsTrue(id).orElseThrow(() -> new NotFoundException("Company not found"));
         company.setActive(false);
         userService.deactivateAllByCompanyId(company.getId());
         companyRepository.save(company);

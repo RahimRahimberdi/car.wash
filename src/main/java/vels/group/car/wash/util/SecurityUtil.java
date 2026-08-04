@@ -5,6 +5,8 @@ import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import vels.group.car.wash.exception.NotFoundException;
+import vels.group.car.wash.exception.UnauthorizedException;
 import vels.group.car.wash.model.entity.Company;
 import vels.group.car.wash.model.entity.Users;
 import vels.group.car.wash.repository.UsersRepository;
@@ -20,13 +22,13 @@ public class SecurityUtil {
         if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
             return null;
         }
-        return usersRepository.findByUsername(auth.getName()).orElse(null);
+        return usersRepository.findByUsernameAndIsActiveIsTrue(auth.getName()).orElseThrow(() -> new UnauthorizedException("User unauthorized"));
     }
 
     public Company getCurrentCompany() {
         Users user = getCurrentUser();
         if (user == null) {
-            throw new RuntimeException("User not found");
+            throw new NotFoundException("User not found");
         }
         return user.getCompany();
     }

@@ -13,7 +13,7 @@ import java.util.Optional;
 @Repository
 public interface UsersRepository extends JpaRepository<Users, Long> {
     @Query("""
-            select u from Users u where u.username = :username and u.isActive=true
+            select u from Users u where u.username = :username and u.isActive is true
             """)
     Optional<Users> findByUsernameAndIsActiveIsTrue(String username);
 
@@ -33,5 +33,4 @@ public interface UsersRepository extends JpaRepository<Users, Long> {
                   and u.isActive = true
             """)
     void deactivateAllByCompanyId(@Param("companyId") Long companyId);
-
 }
