@@ -10,6 +10,7 @@ import vels.group.car.wash.model.entity.Vehicle;
 import vels.group.car.wash.model.enums.VehicleType;
 import vels.group.car.wash.service.interfaces.VehicleService;
 
+import java.util.Arrays;
 import java.util.List;
 
 @RestController
@@ -48,5 +49,10 @@ public class VehicleResource {
     @GetMapping("/{id}")
     public ResponseEntity<SuccessResponse<VehicleResponse>> findById(@PathVariable Long id) {
         return ResponseEntity.ok(SuccessResponse.of("Success", vehicleService.findById(id)));
+    }
+
+    @GetMapping("/types")
+    public ResponseEntity<SuccessResponse<List<VehicleType>>> findAllTypes() {
+        return ResponseEntity.ok(SuccessResponse.of("Success", Arrays.asList(VehicleType.values())));
     }
 }
