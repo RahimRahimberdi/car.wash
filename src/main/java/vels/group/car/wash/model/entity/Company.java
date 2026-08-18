@@ -6,7 +6,6 @@ import lombok.experimental.FieldDefaults;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import vels.group.car.wash.model.dto.coordinate.Coordinates;
-import vels.group.car.wash.model.enums.PricingMode;
 
 import java.time.LocalDateTime;
 
@@ -36,8 +35,4 @@ public class Company {
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     Coordinates coordinate;
-
-    @Builder.Default
-    @Enumerated(EnumType.STRING)
-    PricingMode pricingMode = PricingMode.PRICE_BY_MODEL;
 }
