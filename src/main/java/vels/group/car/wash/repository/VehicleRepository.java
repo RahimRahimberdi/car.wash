@@ -20,4 +20,6 @@ public interface VehicleRepository extends JpaRepository<Vehicle, Long> {
     boolean existsByModelIgnoreCaseAndCompanyIdAndIdNotAndIsActiveTrue(String model, Long companyId, Long id);
 
     List<Vehicle> findAllByType(VehicleType type);
+
+    Optional<Vehicle> findByIdAndCompanyId(Long vehicleId, Long companyId);
 }
