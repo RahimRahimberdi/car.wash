@@ -16,4 +16,6 @@ public interface ServiceRepository extends JpaRepository<Service, Long> {
     boolean existsByTitleIgnoreCaseAndCompanyId(String title, Long companyId);
 
     boolean existsByTitleIgnoreCaseAndCompanyIdAndIdNot(String title, Long companyId, Long id);
+
+    List<Service> findAllByIdInAndCompanyId(List<Long> ids, Long companyId);
 }

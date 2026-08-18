@@ -1,6 +1,8 @@
 package vels.group.car.wash.repository;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import vels.group.car.wash.model.entity.Discounts;
 
 import java.time.LocalDate;
@@ -20,4 +22,13 @@ public interface DiscountsRepository extends JpaRepository<Discounts, Long> {
     boolean existsByTitleIgnoreCaseAndCompanyId(String title, Long companyId);
 
     boolean existsByTitleIgnoreCaseAndCompanyIdAndIdNot(String title, Long companyId, Long id);
+
+    @Query("""
+            SELECT d
+            FROM Discounts d
+            WHERE d.company.id = :companyId
+            AND d.active = true
+            AND :date BETWEEN d.startDate AND d.endDate
+            """)
+    List<Discounts> findActiveDiscounts(@Param("companyId") Long companyId, @Param("date") LocalDate date);
 }
