@@ -80,6 +80,7 @@ public class SecurityConfig {
                                 "/login",
                                 "/css/**",
                                 "/js/**",
+                                "/images/**",
                                 "/assets/**",
                                 "/vendor/**",
                                 "/favicon.ico"

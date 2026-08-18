@@ -1,0 +1,29 @@
+{
+  "name": "car.wash",
+  "version": "1.0.0",
+  "description": "Frontend build (Tailwind CSS + Iconsax) for the CarWash Spring Boot app",
+  "scripts": {
+    "build:icons": "node src/main/frontend/build-icons.mjs",
+    "build:css": "tailwindcss -i ./src/main/frontend/app.css -o ./src/main/resources/static/css/app.css --minify",
+    "build": "npm run build:icons && npm run build:css",
+    "watch": "npm run build:icons && tailwindcss -i ./src/main/frontend/app.css -o ./src/main/resources/static/css/app.css --watch"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RahimRahimberdi/car.wash.git"
+  },
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/RahimRahimberdi/car.wash/issues"
+  },
+  "homepage": "https://github.com/RahimRahimberdi/car.wash#readme",
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.3.3",
+    "tailwindcss": "^4.3.3"
+  },
+  "dependencies": {
+    "iconsax": "^0.1.1"
+  },
+  "private": true
+}

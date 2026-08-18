@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+/* Thymeleaf templates live outside this file's folder, so point the scanner at them. */
+@source "../resources/templates";
+
+@theme {
+  /* Segoe UI on Windows is close enough to the mockup that a webfont isn't worth the request. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Near-black neutrals of the panel, card and inputs. */
+  --color-ink-950: #06090f;
+  --color-ink-900: #0a0e15;
+  --color-ink-850: #0e131b;
+  --color-ink-800: #131924;
+  --color-ink-700: #1a212d;
+
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+}
+
+@layer base {
+  /* The element is defined by /js/iconsax.js; without this it lays out as inline text. */
+  iconsax-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Chrome paints a light-blue fill over the dark inputs after autofill. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #ffffff;
+    -webkit-box-shadow: 0 0 0 1000px var(--color-ink-800) inset;
+    caret-color: #ffffff;
+  }
+}
+
+@utility glow-radial {
+  background-image: radial-gradient(circle at center, rgba(59, 130, 246, 0.35) 0%, rgba(59, 130, 246, 0.08) 55%, transparent 72%);
+}
