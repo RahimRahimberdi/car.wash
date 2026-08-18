@@ -28,6 +28,8 @@ public class Users {
 
     String fcmToken;
 
+    Integer sharePercent;
+
     @Enumerated(EnumType.STRING)
     Roles role;
 

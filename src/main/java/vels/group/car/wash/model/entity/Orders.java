@@ -32,11 +32,17 @@ public class Orders {
     @Builder.Default
     List<Service> services = new ArrayList<>();
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    Users user;
+
     @Column(nullable = false, precision = 19, scale = 2)
     BigDecimal realPrice;
 
     @Column(precision = 19, scale = 2)
     BigDecimal discountPrice;
+
+    BigDecimal workerShare;
 
     @Builder.Default
     LocalDateTime createdAt = LocalDateTime.now();
