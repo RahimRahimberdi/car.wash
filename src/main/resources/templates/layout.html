@@ -1,10 +1,84 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="uz" xmlns:th="http://www.thymeleaf.org" class="h-full" th:fragment="page(title, content)">
+<!--
+  Umumiy layout: yon panel + yuqori panel + sahifa mazmuni.
+
+  Sahifada ishlatish (boshqa hech narsa kerak emas):
+
+      <!DOCTYPE html>
+      <html lang="uz" xmlns:th="http://www.thymeleaf.org"
+            th:replace="~{layout :: page('Sahifa nomi', ~{::main})}">
+      <body>
+      <main> ... sahifa mazmuni ... </main>
+      </body>
+      </html>
+
+  `title` yuqori paneldagi sarlavha va <title> uchun ishlatiladi.
+  Sahifaga xos JS kerak bo'lsa, uni <main> ichining oxiriga <script> sifatida qo'ying.
+-->
 <head>
     <meta charset="UTF-8">
-    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="|${title} · CarWash Management System|">CarWash Management System</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script>
+        /* Yig'ilgan holatni sahifa chizilishidan oldin tiklaymiz — aks holda panel miltillaydi. */
+        try {
+            if (localStorage.getItem("sidebar") === "collapsed") {
+                document.documentElement.setAttribute("data-sidebar", "collapsed");
+            }
+        } catch (e) {
+        }
+    </script>
+    <script th:src="@{/js/iconsax.js}" defer></script>
+    <script th:src="@{/js/notification.js}" defer></script>
+    <script th:src="@{/js/layout.js}" defer></script>
 </head>
-<body>
+<body class="min-h-full bg-ink-950 font-sans text-white antialiased">
+
+<div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+<div id="app-shell" class="flex min-h-full flex-col">
+
+    <!-- ══ Yuqori panel ══════════════════════════════════════════════════════ -->
+    <header class="sticky top-0 z-30 flex h-[72px] shrink-0 items-center gap-3 border-b border-white/[0.06] bg-ink-950/80 px-4 backdrop-blur-xl sm:px-6">
+
+        <button type="button" data-sidebar-open aria-label="Menyuni ochish"
+                class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] text-slate-300 transition hover:bg-white/[0.05] hover:text-white lg:hidden">
+            <iconsax-icon name="menu" type="linear" size="20"></iconsax-icon>
+        </button>
+
+        <h1 class="min-w-0 flex-1 truncate text-lg font-semibold text-white sm:text-xl"
+            th:text="${title}">Sahifa</h1>
+
+        <!-- Joriy foydalanuvchi -->
+        <div class="flex shrink-0 items-center gap-3 rounded-2xl border border-white/[0.07] bg-ink-900/60 py-1.5 pl-1.5 pr-3.5"
+             th:with="displayName=${currentUser == null ? 'Foydalanuvchi' : (#strings.isEmpty(currentUser.fullName) ? currentUser.username : currentUser.fullName)}">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 text-sm font-bold text-white"
+                  th:text="${#strings.isEmpty(displayName) ? 'F' : #strings.toUpperCase(#strings.substring(displayName, 0, 1))}">A</span>
+            <span class="hidden min-w-0 sm:block">
+                <span class="block max-w-[160px] truncate text-sm font-semibold leading-tight text-white"
+                      th:text="${displayName}">Foydalanuvchi</span>
+                <span class="block text-xs leading-tight text-slate-500"
+                      th:text="${(currentUser == null or currentUser.role == null) ? 'Mehmon' : currentUser.role.uz}">Rol</span>
+            </span>
+        </div>
+    </header>
+
+    <!-- ══ Sahifa mazmuni ════════════════════════════════════════════════════ -->
+    <main th:replace="${content}">
+        <p>Sahifa mazmuni</p>
+    </main>
+</div>
+
+<!--
+  Serverdan yuborilgan bildirishnoma. Kontrollerda:
+      redirectAttributes.addFlashAttribute("notifyStatus", "success");
+      redirectAttributes.addFlashAttribute("notifyText", "Saqlandi");
+-->
+<div th:if="${notifyText}" data-notify hidden
+     th:data-status="${notifyStatus} ?: 'info'"
+     th:data-text="${notifyText}"></div>
 
 </body>
 </html>

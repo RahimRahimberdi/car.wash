@@ -3,6 +3,7 @@ package vels.group.car.wash.service.implement;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vels.group.car.wash.exception.ConflictException;
 import vels.group.car.wash.model.dto.serviceType.ServiceTypeRequest;
 import vels.group.car.wash.model.dto.serviceType.ServiceTypeResponse;
 import vels.group.car.wash.model.entity.ServiceType;
@@ -24,10 +25,10 @@ public class ServiceTypeServiceImpl implements ServiceTypeService {
     public ServiceTypeResponse save(ServiceTypeRequest request) {
         Long companyId = securityUtil.getCurrentCompany().getId();
         if (serviceTypeRepository.existsByTitleIgnoreCaseAndCompanyId(request.getTitle(), companyId)) {
-            throw new RuntimeException("Service type with this title already exists");
+            throw new ConflictException("Service type with this title already exists");
         }
 
-        ServiceType serviceType = ServiceType.builder().title(request.getTitle()).company(securityUtil.getCurrentCompany()).active(true).build();
+        ServiceType serviceType = ServiceType.builder().title(request.getTitle()).company(securityUtil.getCurrentCompany()).build();
         return toResponse(serviceTypeRepository.save(serviceType));
     }
 

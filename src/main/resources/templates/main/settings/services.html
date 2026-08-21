@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="uz" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page('Xizmatlar', ~{::main})}">
+<body>
+
+<main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-6xl space-y-6">
+
+        <section class="rounded-[26px] border border-white/[0.07] bg-ink-850/90 p-6 shadow-2xl shadow-black/40 sm:p-8">
+            <div class="flex items-start gap-3.5">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-500/10">
+                    <iconsax-icon name="brush" type="bold" size="22" class="text-brand-400"></iconsax-icon>
+                </span>
+                <div class="min-w-0">
+                    <h3 class="text-lg font-semibold text-white">Xizmatlar</h3>
+                    <p class="mt-1.5 text-sm leading-snug text-slate-400">
+                        Bu bo'lim hali tayyor emas. Interfeys <code class="rounded-md bg-ink-800 px-1.5 py-0.5 text-[13px] text-slate-300">/api/service</code>
+                        endpointlariga ulanadi: xizmatlar ro'yxati, transport turiga qarab narxlar (ServicePrice) va CRUD.
+                    </p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <script th:src="@{/js/settings/services.js}" defer></script>
+</main>
+
+</body>
+</html>

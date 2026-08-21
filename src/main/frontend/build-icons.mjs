@@ -25,6 +25,11 @@ const OUTPUT = join(ROOT, "src/main/resources/static/js/iconsax.js")
 const EXTRA = [
   { name: "eye", type: "bold" },
   { name: "eye-slash", type: "bold" },
+  // /js/notification.js — one per toast status.
+  { name: "tick-circle", type: "bold" },
+  { name: "close-circle", type: "bold" },
+  { name: "warning-2", type: "bold" },
+  { name: "info-circle", type: "bold" },
 ]
 
 const manifest = JSON.parse(readFileSync(join(ICONSAX, "manifest.json"), "utf8"))
@@ -53,9 +58,18 @@ function scanUsages() {
   for (const file of htmlFiles(TEMPLATES)) {
     const html = readFileSync(file, "utf8")
     for (const [, attrs] of html.matchAll(/<iconsax-icon\s([^>]*)>/g)) {
-      const name = attrs.match(/\bname="([^"]+)"/)?.[1]
+      // Anchored on whitespace so `th:name="${icon}"` is not read as an icon name.
+      const name = attrs.match(/(?:^|\s)name="([^"]+)"/)?.[1]
       if (!name) continue
-      add({ name, type: attrs.match(/\btype="([^"]+)"/)?.[1] || "linear" })
+      add({ name, type: attrs.match(/(?:^|\s)type="([^"]+)"/)?.[1] || "linear" })
+    }
+    // An icon passed through `th:name` has no literal name= to find, so a template
+    // declares it in a comment:  <!-- iconsax: category:bold, home-2:linear -->
+    for (const [, list] of html.matchAll(/\biconsax:[ \t]*([a-z0-9:,\- \t]+)/gi)) {
+      for (const token of list.split(",")) {
+        const [name, type = "linear"] = token.trim().split(":")
+        if (name) add({ name, type })
+      }
     }
   }
   EXTRA.forEach(add)
