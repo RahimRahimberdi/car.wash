@@ -22,9 +22,14 @@
  * ko'rsatilmagani yo'qoladi.
  *
  * Har bir o'zgarishdan keyin ro'yxat serverdan qayta o'qiladi.
+ *
+ * Jadval forma ma'lumotlarini kutmaydi: to'rtta so'rov ketma-ket emas, parallel
+ * ketadi va ro'yxat birinchi kelganida chiziladi.
  */
 (function () {
   "use strict";
+
+  var Fluid = window.Fluid;
 
   var API = "/api/service";
   var TYPE_API = "/api/service/type";
@@ -38,11 +43,11 @@
     SUV: { label: "SUV", badge: "border-amber-500/25 bg-amber-500/10 text-amber-400" },
     MINIVAN: { label: "Miniven", badge: "border-violet-500/25 bg-violet-500/10 text-violet-400" }
   };
-  var UNKNOWN_TYPE = { badge: "border-white/[0.09] bg-white/[0.04] text-slate-300" };
+  var UNKNOWN_TYPE = { badge: "border-line bg-white/[0.04] text-slate-300" };
   var VEHICLE_BADGE = "border-sky-500/25 bg-sky-500/10 text-sky-300";
 
   /* Server xabarlari ingliz tilida qaytadi. */
-  var SERVER_MESSAGES = {
+  var api = Fluid.apiClient({
     "Service with this title already exists": "Bunday nomli xizmat allaqachon mavjud",
     "Service not found": "Xizmat topilmadi",
     "Service type not found": "Xizmat turi topilmadi",
@@ -52,7 +57,7 @@
     "User not found": "Foydalanuvchi topilmadi",
     "Company not found": "Kompaniya topilmadi",
     "Internal server error": "Serverda kutilmagan xatolik yuz berdi"
-  };
+  });
 
   var ICON_EDIT = '<iconsax-icon name="edit-2" type="linear" size="18"></iconsax-icon>';
   var ICON_TRASH = '<iconsax-icon name="trash" type="linear" size="18"></iconsax-icon>';
@@ -66,9 +71,10 @@
     table: document.getElementById("service-table"),
     rows: document.getElementById("service-rows"),
     empty: document.getElementById("service-empty"),
-    emptyTitle: document.getElementById("service-empty-title"),
-    emptyText: document.getElementById("service-empty-text"),
+    noResults: document.getElementById("service-no-results"),
+    noResultsText: document.getElementById("service-no-results-text"),
     error: document.getElementById("service-error"),
+    errorTitle: document.getElementById("service-error-title"),
     errorText: document.getElementById("service-error-text"),
     modal: document.getElementById("service-modal"),
     form: document.getElementById("service-form"),
@@ -99,49 +105,6 @@
   var expanded = {};                  /* ochilgan narx ro'yxatlari: { id: true } */
   var editing = null;
   var removing = null;
-  var expired = false;
-
-  /* ── Server bilan aloqa ─────────────────────────────────────────────────── */
-
-  function describe(payload, status) {
-    if (payload && typeof payload.message === "string") {
-      return SERVER_MESSAGES[payload.message] || payload.message;
-    }
-    /* Bean Validation xatolari {maydon: "xabar"} ko'rinishida qaytadi. */
-    if (payload && typeof payload === "object") {
-      var keys = Object.keys(payload);
-      if (keys.length && typeof payload[keys[0]] === "string") return payload[keys[0]];
-    }
-    return "Server xatosi (" + status + ")";
-  }
-
-  async function request(path, options) {
-    var response = await fetch(path, Object.assign({
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json", Accept: "application/json" }
-    }, options));
-
-    var payload = null;
-    try {
-      payload = await response.json();
-    } catch (e) {
-      /* Bo'sh yoki JSON bo'lmagan javob. */
-    }
-
-    if (response.status === 401 || response.status === 403) {
-      if (!expired) {
-        expired = true;
-        notify("error", "Seans muddati tugagan. Qaytadan kiring.");
-        setTimeout(function () {
-          window.location.href = "/login";
-        }, 1500);
-      }
-      throw new Error("Seans muddati tugagan");
-    }
-
-    if (!response.ok) throw new Error(describe(payload, response.status));
-    return payload ? payload.data : null;
-  }
 
   /* ── Yordamchilar ───────────────────────────────────────────────────────── */
 
@@ -149,11 +112,12 @@
     el.loading.hidden = view !== "loading";
     el.table.hidden = view !== "table";
     el.empty.hidden = view !== "empty";
+    el.noResults.hidden = view !== "no-results";
     el.error.hidden = view !== "error";
   }
 
   /* Modal top-layer'da chiziladi — toast uning ortida qolib ketadi, shuning uchun
-     oyna ichidagi xatolar shu banner orqali ko'rsatiladi. */
+     oyna ichidagi (maydonga tegishli bo'lmagan) xatolar shu banner orqali chiqadi. */
   function alertIn(banner, message) {
     if (!message) {
       banner.hidden = true;
@@ -171,14 +135,23 @@
     return name.charAt(0) + name.slice(1).toLowerCase().replace(/_/g, " ");
   }
 
+  /* Ming ajratgichi — jadvalda ham, forma maydonida ham bir xil ko'rinsin. */
+  function group(number) {
+    var parts = String(Math.abs(number)).split(".");
+    var whole = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+    return (number < 0 ? "-" : "") + whole + (parts[1] ? "," + parts[1] : "");
+  }
+
   /* BigDecimal JSON'da son bo'lib ham, satr bo'lib ham kelishi mumkin. */
   function money(value) {
     var number = Number(value);
     if (!isFinite(number)) return "—";
-    var parts = String(Math.abs(number)).split(".");
-    var whole = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, " ");
-    var fraction = parts[1] ? "," + parts[1] : "";
-    return (number < 0 ? "-" : "") + whole + fraction + " so'm";
+    return group(number) + " so'm";
+  }
+
+  function parseAmount(text) {
+    /* Bo'sh joy va ko'chma vergul foydalanuvchi ko'rgan ko'rinishdan qoladi. */
+    return String(text == null ? "" : text).replace(/\s/g, "").replace(",", ".").trim();
   }
 
   /* Narx qatorining "nimaga biriktirilgani": tur yoki aniq model. */
@@ -216,7 +189,7 @@
 
   function badge(text, classes) {
     var span = document.createElement("span");
-    span.className = "inline-flex items-center rounded-lg border px-2.5 py-1 text-[13px] font-medium " + classes;
+    span.className = "inline-flex items-center rounded-lg border px-2.5 py-1 text-xs font-medium " + classes;
     span.textContent = text;
     return span;
   }
@@ -224,31 +197,35 @@
   function buildRow(service, index) {
     var prices = pricesOf(service);
     var open = !!expanded[service.id];
+    var name = service.title || "Nomsiz";
 
     var tr = document.createElement("tr");
     tr.dataset.id = service.id;
-    tr.className = "transition hover:bg-white/[0.02]";
+    /* Chegara narx qatoriga ko'chadi, aks holda ochilgan ro'yxat o'z qatoridan
+       chiziq bilan ajralib qolardi. */
+    tr.className = "transition hover:bg-white/[0.02]" + (prices.length ? "" : " border-b border-line-soft");
     tr.innerHTML =
-      '<td class="px-5 py-4 align-middle text-sm text-slate-500" data-cell="index"></td>' +
-      '<td class="px-5 py-4 align-middle text-[15px] font-medium text-white" data-cell="title"></td>' +
+      '<td class="px-5 py-4 align-middle text-sm tabular-nums text-subtle" data-cell="index"></td>' +
+      '<td class="px-5 py-4 align-middle text-base font-medium text-white" data-cell="title"></td>' +
       '<td class="px-5 py-4 align-middle" data-cell="type"></td>' +
       '<td class="px-5 py-4 align-middle">' +
         (prices.length
           ? '<button type="button" data-service-toggle aria-expanded="' + (open ? "true" : "false") + '" ' +
-              'class="flex items-center gap-1.5 rounded-lg border border-white/[0.07] bg-ink-800 px-2.5 py-1 text-[13px] text-slate-300 transition hover:border-brand-500/40 hover:text-brand-400">' +
+              'aria-controls="service-prices-' + service.id + '" ' +
+              'class="flex items-center gap-1.5 rounded-lg border border-line bg-ink-800 px-2.5 py-1 text-xs text-slate-300 transition hover:border-brand-500/40 hover:text-brand-400">' +
               '<span data-cell="price-count"></span>' +
-              '<span class="transition ' + (open ? "rotate-180" : "") + '" data-price-chevron>' + ICON_CHEVRON + '</span>' +
+              '<span class="transition-[rotate] duration-250 ' + (open ? "rotate-180" : "") + '" data-price-chevron>' + ICON_CHEVRON + '</span>' +
             '</button>'
-          : '<span class="text-[13px] text-slate-600">Narx yo\'q</span>') +
+          : '<span class="text-xs text-subtle">Narx yo\'q</span>') +
       '</td>' +
       '<td class="px-5 py-4 align-middle">' +
-        '<div class="flex items-center justify-end gap-2">' +
-          '<button type="button" data-service-edit aria-label="Tahrirlash" ' +
-            'class="flex size-9 items-center justify-center rounded-xl border border-white/[0.07] text-slate-400 transition hover:border-brand-500/40 hover:bg-brand-500/10 hover:text-brand-400">' +
+        '<div class="flex items-center justify-end gap-3">' +
+          '<button type="button" data-service-edit ' +
+            'class="tap flex size-9 items-center justify-center rounded-xl border border-line text-muted transition hover:border-brand-500/40 hover:bg-brand-500/10 hover:text-brand-400">' +
             ICON_EDIT +
           '</button>' +
-          '<button type="button" data-service-remove aria-label="Ochirish" ' +
-            'class="flex size-9 items-center justify-center rounded-xl border border-white/[0.07] text-slate-400 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400">' +
+          '<button type="button" data-service-remove ' +
+            'class="tap flex size-9 items-center justify-center rounded-xl border border-line text-muted transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400">' +
             ICON_TRASH +
           '</button>' +
         '</div>' +
@@ -256,26 +233,41 @@
 
     /* Nom va tur foydalanuvchi kiritgan matn — faqat textContent orqali. */
     tr.querySelector('[data-cell="index"]').textContent = index + 1;
-    tr.querySelector('[data-cell="title"]').textContent = service.title || "—";
+    tr.querySelector('[data-cell="title"]').textContent = name;
     tr.querySelector('[data-cell="type"]').appendChild(
-      badge(service.serviceTypeTitle || "—", "border-white/[0.09] bg-white/[0.04] text-slate-300")
+      badge(service.serviceTypeTitle || "—", "border-line bg-white/[0.04] text-slate-300")
     );
-    if (prices.length) {
+    tr.querySelector("[data-service-edit]").setAttribute("aria-label", name + " — tahrirlash");
+    tr.querySelector("[data-service-remove]").setAttribute("aria-label", name + " — o'chirish");
+
+    var toggle = tr.querySelector("[data-service-toggle]");
+    if (toggle) {
       tr.querySelector('[data-cell="price-count"]').textContent = prices.length + " ta narx";
+      toggle.setAttribute("aria-label", name + " — narxlarni ko'rsatish");
     }
     return tr;
   }
 
+  /* Narx ro'yxati o'z qatoridan o'sib chiqadi (app.css dagi [data-detail-body]),
+     shunda tugma bilan paydo bo'lgan blok orasidagi bog'liqlik ko'rinadi. */
   function buildDetailRow(service) {
     var prices = pricesOf(service);
     var tr = document.createElement("tr");
     tr.dataset.detailFor = service.id;
-    tr.hidden = !expanded[service.id];
-    tr.className = "bg-ink-900/40";
+    if (expanded[service.id]) tr.setAttribute("data-open", "");
+    tr.className = "border-b border-line-soft bg-ink-900/40";
 
     var td = document.createElement("td");
     td.colSpan = 5;
-    td.className = "px-5 py-4";
+    td.className = "p-0";
+
+    var body = document.createElement("div");
+    body.setAttribute("data-detail-body", "");
+    body.id = "service-prices-" + service.id;
+
+    var clip = document.createElement("div");
+    var inner = document.createElement("div");
+    inner.className = "px-5 py-4";
 
     var grid = document.createElement("div");
     grid.className = "grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3";
@@ -285,19 +277,19 @@
 
       var card = document.createElement("div");
       card.className =
-        "flex items-center justify-between gap-3 rounded-2xl border border-white/[0.07] bg-ink-850/80 px-3.5 py-3";
+        "flex items-center justify-between gap-3 rounded-2xl border border-line bg-ink-850/80 px-3.5 py-3";
 
       var left = document.createElement("div");
       left.className = "min-w-0";
       left.appendChild(badge(target.label, target.badge));
 
       var note = document.createElement("p");
-      note.className = "mt-1.5 text-[12px] uppercase tracking-[0.12em] text-slate-600";
+      note.className = "mt-1.5 text-2xs uppercase text-subtle";
       note.textContent = target.note;
       left.appendChild(note);
 
       var amount = document.createElement("span");
-      amount.className = "shrink-0 text-[15px] font-semibold text-white";
+      amount.className = "shrink-0 text-base font-semibold tabular-nums text-white";
       amount.textContent = money(price.price);
 
       card.appendChild(left);
@@ -305,7 +297,10 @@
       grid.appendChild(card);
     });
 
-    td.appendChild(grid);
+    inner.appendChild(grid);
+    clip.appendChild(inner);
+    body.appendChild(clip);
+    td.appendChild(body);
     tr.appendChild(td);
     return tr;
   }
@@ -320,14 +315,13 @@
 
     if (!list.length) {
       if (services.length) {
-        el.emptyTitle.textContent = "Natija topilmadi";
-        el.emptyText.textContent = "Qidiruv yoki tur bo'yicha saralashni o'zgartirib ko'ring.";
+        el.noResultsText.textContent = search.trim()
+          ? "«" + search.trim() + "» so'roviga mos xizmat yo'q."
+          : "Tanlangan turdagi xizmat yo'q.";
+        show("no-results");
       } else {
-        el.emptyTitle.textContent = "Hozircha xizmat qo'shilmagan";
-        el.emptyText.textContent =
-          "Birinchi xizmatni qo'shing — unga transport turi yoki aniq model bo'yicha narx belgilanadi.";
+        show("empty");
       }
-      show("empty");
       return;
     }
 
@@ -345,9 +339,13 @@
     expanded[service.id] = open;
 
     var detail = el.rows.querySelector('tr[data-detail-for="' + service.id + '"]');
-    if (detail) detail.hidden = !open;
+    if (detail) detail.toggleAttribute("data-open", open);
 
     button.setAttribute("aria-expanded", open ? "true" : "false");
+    button.setAttribute(
+      "aria-label",
+      (service.title || "Nomsiz") + (open ? " — narxlarni yashirish" : " — narxlarni ko'rsatish")
+    );
     button.querySelector("[data-price-chevron]").classList.toggle("rotate-180", open);
   }
 
@@ -384,6 +382,7 @@
     /* Tanlangan tur ro'yxatdan yo'qolgan bo'lsa, saralashni bekor qilamiz. */
     if (typeFilter && !seen[typeFilter]) typeFilter = "";
     el.typeFilter.value = typeFilter;
+    el.typeFilter.disabled = false;
   }
 
   function fillFormTypes() {
@@ -393,42 +392,36 @@
     });
   }
 
-  /* Forma ma'lumotlari ro'yxatdan mustaqil yuklanadi: biri tushib qolsa ham
-     jadval ochilaveradi, faqat forma cheklangan bo'ladi. */
+  /* Forma ma'lumotlari ro'yxatdan mustaqil va bir-biridan mustaqil yuklanadi:
+     biri tushib qolsa ham jadval ochilaveradi, faqat forma cheklangan bo'ladi. */
   async function loadFormData() {
-    try {
-      var types = await request(TYPE_API + "/by/active?active=true");
-      serviceTypes = Array.isArray(types) ? types : [];
-    } catch (error) {
-      serviceTypes = [];
-    }
+    var results = await Promise.allSettled([
+      api.request(TYPE_API + "/by/active?active=true"),
+      api.request(VEHICLE_API),
+      api.request(VEHICLE_API + "/types")
+    ]);
 
-    try {
-      var list = await request(VEHICLE_API);
-      vehicles = Array.isArray(list) ? list : [];
-    } catch (error) {
-      vehicles = [];
-    }
-
-    try {
-      var names = await request(VEHICLE_API + "/types");
-      if (Array.isArray(names) && names.length) vehicleTypeNames = names;
-    } catch (error) {
-      /* Enum ro'yxati kelmasa, yuqoridagi qat'iy ro'yxat ishlatiladi. */
+    serviceTypes = results[0].status === "fulfilled" && Array.isArray(results[0].value) ? results[0].value : [];
+    vehicles = results[1].status === "fulfilled" && Array.isArray(results[1].value) ? results[1].value : [];
+    /* Enum ro'yxati kelmasa, yuqoridagi qat'iy ro'yxat ishlatiladi. */
+    if (results[2].status === "fulfilled" && Array.isArray(results[2].value) && results[2].value.length) {
+      vehicleTypeNames = results[2].value;
     }
 
     fillFormTypes();
+    fillTypeFilter();
   }
 
   async function load() {
     show("loading");
     try {
-      var data = await request(API);
+      var data = await api.request(API);
       services = Array.isArray(data) ? data : [];
       fillTypeFilter();
       render();
     } catch (error) {
-      if (expired) return;
+      if (api.expired()) return;
+      el.errorTitle.textContent = error.offline ? "Aloqa yo'q" : "Ro'yxatni yuklab bo'lmadi";
       el.errorText.textContent = error.message;
       el.count.textContent = "—";
       show("error");
@@ -436,6 +429,28 @@
   }
 
   /* ── Forma: narx qatorlari ──────────────────────────────────────────────── */
+
+  function rowError(row, message) {
+    var slot = row.querySelector("[data-price-error]");
+    var target = row.querySelector("[data-price-target]");
+    var value = row.querySelector("[data-price-value]");
+
+    if (!message) {
+      slot.hidden = true;
+      slot.textContent = "";
+      target.removeAttribute("aria-invalid");
+      value.removeAttribute("aria-invalid");
+      return;
+    }
+    slot.textContent = message;
+    slot.hidden = false;
+  }
+
+  function clearRowErrors() {
+    [].forEach.call(el.priceRows.children, function (row) {
+      rowError(row, null);
+    });
+  }
 
   function fillTargetOptions(row, selectedValue) {
     var kind = row.querySelector("[data-price-kind]").value;
@@ -478,7 +493,7 @@
       kind.value = target.kind;
       row.dataset.missingLabel = target.label;
       fillTargetOptions(row, target.kind === "VEHICLE" ? price.vehicleId : price.vehicleType);
-      value.value = price.price == null ? "" : String(price.price);
+      value.value = price.price == null ? "" : group(Number(price.price));
     } else {
       fillTargetOptions(row, "");
     }
@@ -486,6 +501,23 @@
     kind.addEventListener("change", function () {
       row.dataset.missingLabel = "";
       fillTargetOptions(row, "");
+      rowError(row, null);
+    });
+
+    /* Ko'rish uchun ming ajratgichli, tahrirlash uchun toza son. */
+    value.addEventListener("focus", function () {
+      value.value = parseAmount(value.value);
+    });
+    value.addEventListener("blur", function () {
+      var raw = parseAmount(value.value);
+      var amount = Number(raw);
+      if (raw !== "" && isFinite(amount)) value.value = group(amount);
+    });
+    value.addEventListener("input", function () {
+      rowError(row, null);
+    });
+    row.querySelector("[data-price-target]").addEventListener("change", function () {
+      rowError(row, null);
     });
 
     el.priceRows.appendChild(row);
@@ -503,14 +535,36 @@
         row: row,
         kind: row.querySelector("[data-price-kind]").value,
         target: row.querySelector("[data-price-target]").value,
-        value: row.querySelector("[data-price-value]").value.trim()
+        value: parseAmount(row.querySelector("[data-price-value]").value)
       };
     });
   }
 
+  /* ── Tekshirish ─────────────────────────────────────────────────────────── */
+
+  function checkTitle(value) {
+    var title = String(value || "").trim();
+    if (!title) return "Xizmat nomi kiritilishi shart";
+
+    var duplicate = services.some(function (service) {
+      return (!editing || service.id !== editing.id) &&
+        String(service.title || "").toLowerCase() === title.toLowerCase();
+    });
+    if (duplicate) return "Bunday nomli xizmat allaqachon mavjud";
+    return null;
+  }
+
+  function checkType(value) {
+    if (!value) return "Xizmat turini tanlang";
+    return null;
+  }
+
+  Fluid.field.live(el.title, checkTitle);
+  Fluid.field.live(el.type, checkType);
+
   /* ── Qo'shish / tahrirlash ──────────────────────────────────────────────── */
 
-  function openForm(service) {
+  function openForm(service, trigger) {
     editing = service || null;
 
     el.modalTitle.textContent = editing ? "Xizmatni tahrirlash" : "Yangi xizmat";
@@ -521,6 +575,7 @@
     el.title.value = editing ? editing.title || "" : "";
     el.priceRows.replaceChildren();
     alertIn(el.formError, null);
+    Fluid.field.clearAll(el.form);
 
     fillFormTypes();
     if (editing && editing.serviceTypeId != null) {
@@ -544,35 +599,34 @@
       alertIn(el.formError, "Avval kamida bitta faol xizmat turi qo'shing");
     }
 
-    el.modal.showModal();
+    Fluid.dialog.open(el.modal, trigger);
     el.title.focus();
   }
 
-  function setBusy(button, label, busy, text) {
+  function setBusy(button, label, busy, text, busyText) {
     button.disabled = busy;
-    label.textContent = busy ? "Saqlanmoqda..." : text;
+    button.setAttribute("aria-busy", String(busy));
+    label.textContent = busy ? busyText : text;
   }
 
-  /* Formani serverga yubormasdan tekshiradi; xato bo'lsa xabar qaytaradi. */
+  /**
+   * Formani serverga yubormasdan tekshiradi. Har bir xato o'z maydoni yonida
+   * chiqadi — pastdagi bitta banner uzun formada ko'rinmay ham qolardi.
+   * Qaytadi: birinchi muammoli element (fokus uchun) yoki payload.
+   */
   function collect() {
-    var title = el.title.value.trim();
-    if (!title) {
-      el.title.focus();
-      return { error: "Xizmat nomi kiritilishi shart" };
+    var problems = [];
+
+    var titleProblem = checkTitle(el.title.value);
+    if (titleProblem) {
+      Fluid.field.mark(el.title, titleProblem);
+      problems.push(el.title);
     }
 
-    var duplicate = services.some(function (service) {
-      return (!editing || service.id !== editing.id) &&
-        String(service.title || "").toLowerCase() === title.toLowerCase();
-    });
-    if (duplicate) {
-      el.title.focus();
-      return { error: "Bunday nomli xizmat allaqachon mavjud" };
-    }
-
-    if (!el.type.value) {
-      el.type.focus();
-      return { error: "Xizmat turini tanlang" };
+    var typeProblem = checkType(el.type.value);
+    if (typeProblem) {
+      Fluid.field.mark(el.type, typeProblem);
+      problems.push(el.type);
     }
 
     var prices = [];
@@ -581,32 +635,38 @@
 
     for (var i = 0; i < rows.length; i++) {
       var item = rows[i];
-      var position = i + 1;
+      var targetControl = item.row.querySelector("[data-price-target]");
+      var valueControl = item.row.querySelector("[data-price-value]");
 
       if (!item.target) {
-        item.row.querySelector("[data-price-target]").focus();
-        return {
-          error: position + "-narx uchun " +
-            (item.kind === "VEHICLE" ? "modelni" : "transport turini") + " tanlang"
-        };
+        rowError(item.row, (item.kind === "VEHICLE" ? "Modelni" : "Transport turini") + " tanlang");
+        targetControl.setAttribute("aria-invalid", "true");
+        problems.push(targetControl);
+        continue;
       }
 
       var key = item.kind + ":" + item.target;
       if (seen[key]) {
-        item.row.querySelector("[data-price-target]").focus();
-        return { error: position + "-narx takrorlanmoqda — bitta transport uchun bitta narx qoldiring" };
+        rowError(item.row, "Bu transport uchun narx yuqorida allaqachon kiritilgan");
+        targetControl.setAttribute("aria-invalid", "true");
+        problems.push(targetControl);
+        continue;
       }
       seen[key] = true;
 
       if (item.value === "") {
-        item.row.querySelector("[data-price-value]").focus();
-        return { error: position + "-narx summasi kiritilishi shart" };
+        rowError(item.row, "Narx summasi kiritilishi shart");
+        valueControl.setAttribute("aria-invalid", "true");
+        problems.push(valueControl);
+        continue;
       }
 
       var amount = Number(item.value);
       if (!isFinite(amount) || amount < 0) {
-        item.row.querySelector("[data-price-value]").focus();
-        return { error: position + "-narx summasi manfiy bo'lmagan son bo'lishi kerak" };
+        rowError(item.row, "Summa manfiy bo'lmagan son bo'lishi kerak");
+        valueControl.setAttribute("aria-invalid", "true");
+        problems.push(valueControl);
+        continue;
       }
 
       /* Serverning shartiga ko'ra faqat bittasi yuboriladi. */
@@ -615,9 +675,11 @@
         : { vehicleType: item.target, price: amount });
     }
 
+    if (problems.length) return { focus: problems[0] };
+
     return {
       payload: {
-        title: title,
+        title: el.title.value.trim(),
         serviceTypeId: Number(el.type.value),
         servicePrice: prices
       }
@@ -627,40 +689,46 @@
   async function submitForm(event) {
     event.preventDefault();
 
+    Fluid.field.clearAll(el.form);
+    clearRowErrors();
+
     var result = collect();
-    if (result.error) {
-      alertIn(el.formError, result.error);
+    if (result.focus) {
+      result.focus.focus();
+      result.focus.scrollIntoView({ block: "nearest" });
       return;
     }
 
     var payload = result.payload;
-    var action = editing ? "Saqlash" : "Qo'shish";
+    var adding = !editing;
+    var action = adding ? "Qo'shish" : "Saqlash";
+    var busyText = adding ? "Qo'shilmoqda..." : "Saqlanmoqda...";
     alertIn(el.formError, null);
-    setBusy(el.submit, el.submitLabel, true, action);
+    setBusy(el.submit, el.submitLabel, true, action, busyText);
     try {
       if (editing) {
-        await request(API + "/update/" + editing.id, { method: "PUT", body: JSON.stringify(payload) });
+        await api.request(API + "/update/" + editing.id, { method: "PUT", body: JSON.stringify(payload) });
       } else {
-        await request(API + "/save", { method: "POST", body: JSON.stringify(payload) });
+        await api.request(API + "/save", { method: "POST", body: JSON.stringify(payload) });
       }
-      el.modal.close();
-      notify("success", "«" + payload.title + "» " + (editing ? "yangilandi" : "qo'shildi"));
+      Fluid.dialog.close(el.modal);
+      notify("success", "«" + payload.title + "» " + (adding ? "qo'shildi" : "yangilandi"));
       await load();
     } catch (error) {
-      if (!expired) alertIn(el.formError, error.message);
+      if (!api.expired()) alertIn(el.formError, error.message);
     } finally {
-      setBusy(el.submit, el.submitLabel, false, action);
+      setBusy(el.submit, el.submitLabel, false, action, busyText);
     }
   }
 
   /* ── O'chirish ──────────────────────────────────────────────────────────── */
 
-  function askDelete(service) {
+  function askDelete(service, trigger) {
     removing = service;
     el.deleteName.textContent = "«" + (service.title || "—") + "»";
     el.deletePrices.textContent = pricesOf(service).length + " ta";
     alertIn(el.deleteError, null);
-    el.deleteModal.showModal();
+    Fluid.dialog.open(el.deleteModal, trigger);
   }
 
   async function confirmDelete() {
@@ -668,20 +736,18 @@
 
     var target = removing;
     alertIn(el.deleteError, null);
-    el.deleteConfirm.disabled = true;
-    el.deleteLabel.textContent = "O'chirilmoqda...";
+    setBusy(el.deleteConfirm, el.deleteLabel, true, "O'chirish", "O'chirilmoqda...");
     try {
-      await request(API + "/delete/" + target.id, { method: "DELETE" });
+      await api.request(API + "/delete/" + target.id, { method: "DELETE" });
       delete expanded[target.id];
       removing = null;
-      el.deleteModal.close();
+      Fluid.dialog.close(el.deleteModal);
       notify("success", "«" + (target.title || "") + "» o'chirildi");
       await load();
     } catch (error) {
-      if (!expired) alertIn(el.deleteError, error.message);
+      if (!api.expired()) alertIn(el.deleteError, error.message);
     } finally {
-      el.deleteConfirm.disabled = false;
-      el.deleteLabel.textContent = "O'chirish";
+      setBusy(el.deleteConfirm, el.deleteLabel, false, "O'chirish", "O'chirilmoqda...");
     }
   }
 
@@ -711,9 +777,11 @@
     if (!service) return;
 
     var toggle = event.target.closest("[data-service-toggle]");
+    var edit = event.target.closest("[data-service-edit]");
+    var remove = event.target.closest("[data-service-remove]");
     if (toggle) toggleDetail(service, toggle);
-    else if (event.target.closest("[data-service-edit]")) openForm(service);
-    else if (event.target.closest("[data-service-remove]")) askDelete(service);
+    else if (edit) openForm(service, edit);
+    else if (remove) askDelete(service, remove);
   });
 
   el.priceRows.addEventListener("click", function (event) {
@@ -727,20 +795,28 @@
     var target = event.target;
     if (!target || !target.closest) return;
 
-    if (target.closest("[data-service-create]")) openForm(null);
-    else if (target.closest("[data-service-cancel]")) el.modal.close();
+    var create = target.closest("[data-service-create]");
+    if (create) {
+      openForm(null, create);
+      return;
+    }
+    if (target.closest("[data-service-cancel]")) Fluid.dialog.close(el.modal);
     else if (target.closest("[data-service-price-add]")) addPriceRow(null);
-    else if (target.closest("[data-service-delete-cancel]")) el.deleteModal.close();
+    else if (target.closest("[data-service-delete-cancel]")) Fluid.dialog.close(el.deleteModal);
     else if (target.closest("[data-service-delete-confirm]")) confirmDelete();
     else if (target.closest("[data-service-reload]")) load();
+    else if (target.closest("[data-service-clear-filters]")) {
+      search = "";
+      typeFilter = "";
+      el.search.value = "";
+      el.typeFilter.value = "";
+      render();
+      el.search.focus();
+    }
   });
 
-  /* Fon bosilganda oyna yopiladi (<dialog> o'zi buni qilmaydi). */
-  [el.modal, el.deleteModal].forEach(function (dialog) {
-    dialog.addEventListener("click", function (event) {
-      if (event.target === dialog) dialog.close();
-    });
-  });
-
-  loadFormData().then(load);
+  /* To'rtta so'rov parallel ketadi — jadval o'ziga kerak bo'lmagan uchtasini
+     kutib turmaydi. */
+  load();
+  loadFormData();
 })();

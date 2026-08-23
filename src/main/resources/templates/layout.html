@@ -18,8 +18,10 @@
 -->
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#06090f">
     <title th:text="|${title} · CarWash Management System|">CarWash Management System</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
     <link rel="stylesheet" th:href="@{/css/app.css}">
     <script>
         /* Yig'ilgan holatni sahifa chizilishidan oldin tiklaymiz — aks holda panel miltillaydi. */
@@ -30,21 +32,36 @@
         } catch (e) {
         }
     </script>
+    <!-- lib/ qolgan skriptlarning poydevori — ular birinchi turadi.
+         defer tartibni saqlaydi, shuning uchun window.Fluid har doim tayyor. -->
+    <script th:src="@{/js/lib/motion.js}" defer></script>
+    <script th:src="@{/js/lib/ui.js}" defer></script>
+    <script th:src="@{/js/lib/api.js}" defer></script>
     <script th:src="@{/js/iconsax.js}" defer></script>
     <script th:src="@{/js/notification.js}" defer></script>
     <script th:src="@{/js/layout.js}" defer></script>
 </head>
 <body class="min-h-full bg-ink-950 font-sans text-white antialiased">
 
+<!-- Klaviatura bilan ishlaganda har sahifada butun menyuni bosib o'tmaslik uchun. -->
+<a href="#main"
+   class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:flex focus:h-12 focus:items-center focus:rounded-2xl focus:border focus:border-edge focus:bg-ink-800 focus:px-5 focus:text-base focus:font-medium focus:text-white">
+    Asosiy mazmunga o'tish
+</a>
+
 <div th:replace="~{fragments/sidebar :: sidebar}"></div>
 
 <div id="app-shell" class="flex min-h-full flex-col">
 
-    <!-- ══ Yuqori panel ══════════════════════════════════════════════════════ -->
-    <header class="sticky top-0 z-30 flex h-[72px] shrink-0 items-center gap-3 border-b border-white/[0.06] bg-ink-950/80 px-4 backdrop-blur-xl sm:px-6">
+    <!-- ══ Yuqori panel ══════════════════════════════════════════════════════
+         Chegara chizig'i doimiy emas: mazmun ostidan o'ta boshlagandagina
+         paydo bo'ladi (app.css dagi #app-header). -->
+    <header id="app-header"
+            class="sticky top-0 z-30 flex h-18 shrink-0 items-center gap-3 bg-ink-950/80 px-4 backdrop-blur-xl sm:px-6">
 
         <button type="button" data-sidebar-open aria-label="Menyuni ochish"
-                class="flex size-10 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] text-slate-300 transition hover:bg-white/[0.05] hover:text-white lg:hidden">
+                aria-controls="sidebar" aria-expanded="false"
+                class="tap flex size-10 shrink-0 items-center justify-center rounded-xl border border-edge text-slate-300 transition hover:bg-white/[0.05] hover:text-white lg:hidden">
             <iconsax-icon name="menu" type="linear" size="20"></iconsax-icon>
         </button>
 
@@ -52,14 +69,14 @@
             th:text="${title}">Sahifa</h1>
 
         <!-- Joriy foydalanuvchi -->
-        <div class="flex shrink-0 items-center gap-3 rounded-2xl border border-white/[0.07] bg-ink-900/60 py-1.5 pl-1.5 pr-3.5"
+        <div class="flex shrink-0 items-center gap-3 rounded-2xl border border-line bg-ink-900/60 py-1.5 pl-1.5 pr-3.5"
              th:with="displayName=${currentUser == null ? 'Foydalanuvchi' : (#strings.isEmpty(currentUser.fullName) ? currentUser.username : currentUser.fullName)}">
             <span class="flex size-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-brand-600 to-brand-500 text-sm font-bold text-white"
                   th:text="${#strings.isEmpty(displayName) ? 'F' : #strings.toUpperCase(#strings.substring(displayName, 0, 1))}">A</span>
             <span class="hidden min-w-0 sm:block">
-                <span class="block max-w-[160px] truncate text-sm font-semibold leading-tight text-white"
+                <span class="block max-w-40 truncate text-sm font-semibold leading-tight text-white"
                       th:text="${displayName}">Foydalanuvchi</span>
-                <span class="block text-xs leading-tight text-slate-500"
+                <span class="block text-xs leading-tight text-subtle"
                       th:text="${(currentUser == null or currentUser.role == null) ? 'Mehmon' : currentUser.role.uz}">Rol</span>
             </span>
         </div>

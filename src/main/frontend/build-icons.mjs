@@ -30,6 +30,8 @@ const EXTRA = [
   { name: "close-circle", type: "bold" },
   { name: "warning-2", type: "bold" },
   { name: "info-circle", type: "bold" },
+  // /js/login.js swaps this in while the form is submitting.
+  { name: "refresh-arrow-01", type: "linear" },
 ]
 
 const manifest = JSON.parse(readFileSync(join(ICONSAX, "manifest.json"), "utf8"))
@@ -129,11 +131,24 @@ const runtime = `/**
     }
 
     connectedCallback() {
+      this.reserve();
       this.render();
     }
 
-    attributeChangedCallback() {
+    attributeChangedCallback(attribute) {
+      if (attribute === "size") this.reserve();
       if (this.isConnected) this.render();
+    }
+
+    /**
+     * Claims the box from the \`size\` attribute before the glyph is resolved.
+     * Without this the element is a zero-width inline box on first paint and
+     * every button and nav row it sits in visibly shifts a frame later.
+     */
+    reserve() {
+      var size = this.getAttribute("size") || "24";
+      this.style.width = size + "px";
+      this.style.height = size + "px";
     }
 
     render() {
