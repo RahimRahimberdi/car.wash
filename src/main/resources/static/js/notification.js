@@ -7,6 +7,8 @@
  *   notify("info",    "Yangi versiya mavjud");
  *
  *   notify.success("Saqlandi");          // qisqa ko'rinishi
+ *   notify("info", "Jim xabar", { sound: false });   // ovozsiz
+ *   notify.sound = false;                 // barcha bildirishnomalarni jimlantirish
  *   notify.clear();                      // ochiq bildirishnomalarni yopish
  *
  * Status: success | error | warning | info
@@ -15,6 +17,7 @@
  * Uchinchi argument — qo'shimcha sozlamalar:
  *   title    — sarlavha; berilmasa statusga mos matn ishlatiladi
  *   duration — necha ms turadi; 0 bo'lsa o'zi yopilmaydi
+ *   sound    — false bo'lsa shu bildirishnoma ovozsiz chiqadi
  *
  * Serverdan chiqarish uchun kontrollerda:
  *   redirectAttributes.addFlashAttribute("notifyStatus", "success");
@@ -23,6 +26,8 @@
  */
 (function () {
   var DEFAULT_DURATION = 5000;
+  var SOUND_SRC = "/sounds/sound2.mp3";
+  var SOUND_VOLUME = 0.6;
   var MAX_VISIBLE = 5;
 
   var ALIASES = {
@@ -63,6 +68,28 @@
       bar: "bg-brand-500"
     }
   };
+
+  /* Bitta <audio> qayta ishlatiladi: ketma-ket bildirishnomalarda ovoz ustma-ust
+     tushmaydi, boshidan qayta chalinadi. Fayl birinchi chaqiruvda yuklanadi. */
+  var audio = null;
+
+  function playSound() {
+    try {
+      if (!audio) {
+        audio = new Audio(SOUND_SRC);
+        audio.preload = "auto";
+        audio.volume = SOUND_VOLUME;
+      }
+      audio.currentTime = 0;
+      /* Foydalanuvchi sahifa bilan hali ishlamagan bo'lsa brauzer avtomatik ijroni
+         bloklaydi (masalan serverdan kelgan flash xabar). Bu kutilgan holat —
+         konsolni to'ldirmasligi uchun jim o'tkazamiz. */
+      var started = audio.play();
+      if (started && started.catch) started.catch(function () {});
+    } catch (e) {
+      /* Ovoz chalinmasa ham bildirishnoma ko'rinaveradi. */
+    }
+  }
 
   function reducedMotion() {
     return !!window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -169,6 +196,8 @@
     var toast = build(variant, options.title || variant.title, text == null ? "" : String(text));
     container.appendChild(toast);
 
+    if (options.sound !== false && notify.sound !== false) playSound();
+
     var close = function () {
       dismiss(toast);
     };
@@ -209,6 +238,9 @@
       return notify(key, text, options);
     };
   });
+
+  /* Butun sahifa uchun ovozni o'chirish: notify.sound = false */
+  notify.sound = true;
 
   notify.clear = function () {
     var container = document.getElementById("toast-stack");

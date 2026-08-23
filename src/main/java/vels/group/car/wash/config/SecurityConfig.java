@@ -81,6 +81,7 @@ public class SecurityConfig {
                                 "/css/**",
                                 "/js/**",
                                 "/images/**",
+                                "/sounds/**",
                                 "/assets/**",
                                 "/vendor/**",
                                 "/favicon.ico"

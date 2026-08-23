@@ -1,26 +1,258 @@
 <!DOCTYPE html>
 <html lang="uz" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout :: page('Xizmatlar', ~{::main})}">
+<!--
+  Xizmatlar — /api/service CRUD interfeysi. Butun mantiq /js/settings/services.js da.
+  Jadval qatorlari, narx nishonlari va ochiluvchi narx ro'yxati JS tomonidan
+  chiziladi, ulardagi ikonkalar shu yerda e'lon qilinadi:
+  iconsax: edit-2:linear, trash:linear, arrow-down-01:linear, car:bold, category-2:bold
+-->
 <body>
 
 <main class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
     <div class="mx-auto max-w-6xl space-y-6">
 
-        <section class="rounded-[26px] border border-white/[0.07] bg-ink-850/90 p-6 shadow-2xl shadow-black/40 sm:p-8">
-            <div class="flex items-start gap-3.5">
-                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-500/10">
-                    <iconsax-icon name="brush" type="bold" size="22" class="text-brand-400"></iconsax-icon>
-                </span>
-                <div class="min-w-0">
-                    <h3 class="text-lg font-semibold text-white">Xizmatlar</h3>
-                    <p class="mt-1.5 text-sm leading-snug text-slate-400">
-                        Bu bo'lim hali tayyor emas. Interfeys <code class="rounded-md bg-ink-800 px-1.5 py-0.5 text-[13px] text-slate-300">/api/service</code>
-                        endpointlariga ulanadi: xizmatlar ro'yxati, transport turiga qarab narxlar (ServicePrice) va CRUD.
-                    </p>
+        <!-- ══ Asboblar paneli ═══════════════════════════════════════════════ -->
+        <section class="rounded-[26px] border border-white/[0.07] bg-ink-850/90 p-4 shadow-2xl shadow-black/40 sm:p-5">
+            <div class="flex flex-wrap items-center gap-3">
+
+                <div class="relative min-w-[220px] flex-1">
+                    <iconsax-icon name="search-normal" type="linear" size="20"
+                                  class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"></iconsax-icon>
+                    <input id="service-search" type="search" autocomplete="off"
+                           placeholder="Xizmat nomi bo'yicha qidirish"
+                           class="h-12 w-full rounded-2xl border border-white/[0.07] bg-ink-800 pl-12 pr-4 text-[15px] text-white transition placeholder:text-slate-500 focus:border-brand-500/60 focus:outline-none focus:ring-4 focus:ring-brand-500/10">
                 </div>
+
+                <select id="service-type-filter" aria-label="Xizmat turi bo'yicha saralash"
+                        class="h-12 min-w-[190px] rounded-2xl border border-white/[0.07] bg-ink-800 px-4 text-[15px] text-white transition focus:border-brand-500/60 focus:outline-none focus:ring-4 focus:ring-brand-500/10">
+                    <option value="">Barcha turlar</option>
+                </select>
+
+                <button type="button" data-service-create
+                        class="flex h-12 items-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 px-5 text-[15px] font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:brightness-110 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-500/30 active:scale-[0.99]">
+                    <iconsax-icon name="add" type="linear" size="22"></iconsax-icon>
+                    Yangi xizmat
+                </button>
+            </div>
+        </section>
+
+        <!-- ══ Jadval ════════════════════════════════════════════════════════ -->
+        <section class="overflow-hidden rounded-[26px] border border-white/[0.07] bg-ink-850/90 shadow-2xl shadow-black/40">
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.07] px-5 py-4">
+                <h3 class="text-lg font-semibold text-white">Xizmatlar ro'yxati</h3>
+                <span id="service-count"
+                      class="rounded-lg border border-white/[0.07] bg-ink-800 px-2.5 py-1 text-[13px] text-slate-400">—</span>
+            </div>
+
+            <!-- Yuklanmoqda -->
+            <div id="service-loading" class="space-y-3 p-5">
+                <div class="h-12 animate-pulse rounded-xl bg-white/[0.04]"></div>
+                <div class="h-12 animate-pulse rounded-xl bg-white/[0.04]"></div>
+                <div class="h-12 animate-pulse rounded-xl bg-white/[0.04]"></div>
+            </div>
+
+            <!-- Jadval -->
+            <div id="service-table" hidden class="overflow-x-auto">
+                <table class="w-full min-w-[720px] text-left">
+                    <thead>
+                    <tr class="border-b border-white/[0.07] text-[11px] uppercase tracking-[0.14em] text-slate-500">
+                        <th scope="col" class="w-16 px-5 py-3.5 font-semibold">#</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Nomi</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Turi</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Narxlar</th>
+                        <th scope="col" class="px-5 py-3.5 text-right font-semibold">Amallar</th>
+                    </tr>
+                    </thead>
+                    <tbody id="service-rows" class="divide-y divide-white/[0.05]"></tbody>
+                </table>
+            </div>
+
+            <!-- Bo'sh -->
+            <div id="service-empty" hidden class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-white/[0.07] bg-ink-800">
+                    <iconsax-icon name="brush" type="bold" size="30" class="text-slate-600"></iconsax-icon>
+                </span>
+                <p id="service-empty-title" class="mt-4 text-[15px] font-medium text-white">Hozircha xizmat qo'shilmagan</p>
+                <p id="service-empty-text" class="mt-1.5 max-w-sm text-sm text-slate-500">
+                    Birinchi xizmatni qo'shing — unga transport turi yoki aniq model bo'yicha narx belgilanadi.
+                </p>
+                <button type="button" data-service-create
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-white/[0.09] px-5 text-sm font-medium text-white transition hover:border-white/20 hover:bg-white/[0.05]">
+                    <iconsax-icon name="add" type="linear" size="20"></iconsax-icon>
+                    Yangi xizmat
+                </button>
+            </div>
+
+            <!-- Xatolik -->
+            <div id="service-error" hidden class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-red-500/25 bg-red-500/10">
+                    <iconsax-icon name="danger" type="bold" size="30" class="text-red-400"></iconsax-icon>
+                </span>
+                <p class="mt-4 text-[15px] font-medium text-white">Ro'yxatni yuklab bo'lmadi</p>
+                <p id="service-error-text" class="mt-1.5 max-w-sm text-sm text-slate-500">Server bilan aloqa yo'q.</p>
+                <button type="button" data-service-reload
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-white/[0.09] px-5 text-sm font-medium text-white transition hover:border-white/20 hover:bg-white/[0.05]">
+                    <iconsax-icon name="refresh-arrow-01" type="linear" size="20"></iconsax-icon>
+                    Qayta urinish
+                </button>
             </div>
         </section>
     </div>
+
+    <!-- ══ Qo'shish / tahrirlash oynasi ══════════════════════════════════════ -->
+    <dialog id="service-modal" aria-labelledby="service-modal-title">
+        <form id="service-form" novalidate
+              class="flex max-h-[92vh] w-[min(94vw,680px)] flex-col rounded-[26px] border border-white/[0.07] bg-ink-850 text-left shadow-2xl shadow-black/60">
+
+            <div class="flex items-start gap-3.5 p-6 pb-0 sm:p-7 sm:pb-0">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-500/10">
+                    <iconsax-icon name="brush" type="bold" size="22" class="text-brand-400"></iconsax-icon>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <h3 id="service-modal-title" class="text-lg font-semibold text-white">Yangi xizmat</h3>
+                    <p id="service-modal-text" class="mt-1 text-sm text-slate-500">Nomi, turi va narxlarini kiriting</p>
+                </div>
+                <button type="button" data-service-cancel aria-label="Yopish"
+                        class="-mr-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl text-slate-500 transition hover:bg-white/[0.06] hover:text-white">
+                    <iconsax-icon name="close-circle" type="linear" size="21"></iconsax-icon>
+                </button>
+            </div>
+
+            <!-- Narx qatorlari ko'payganda oyna emas, shu qism aylanadi. -->
+            <div class="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-7">
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div>
+                        <label for="service-title" class="mb-2 block text-[15px] font-medium text-slate-200">Nomi</label>
+                        <input id="service-title" name="title" type="text" autocomplete="off" maxlength="120"
+                               placeholder="Masalan: To'liq yuvish"
+                               class="h-13 w-full rounded-2xl border border-white/[0.07] bg-ink-800 px-4 text-[15px] text-white transition placeholder:text-slate-500 focus:border-brand-500/60 focus:outline-none focus:ring-4 focus:ring-brand-500/10">
+                    </div>
+
+                    <div>
+                        <label for="service-type" class="mb-2 block text-[15px] font-medium text-slate-200">Xizmat turi</label>
+                        <select id="service-type" name="serviceTypeId"
+                                class="h-13 w-full rounded-2xl border border-white/[0.07] bg-ink-800 px-4 text-[15px] text-white transition focus:border-brand-500/60 focus:outline-none focus:ring-4 focus:ring-brand-500/10">
+                        </select>
+                    </div>
+                </div>
+
+                <!-- ── Narxlar ────────────────────────────────────────────────
+                     Serverdagi qoida (ServiceServiceImpl.createServicePrice):
+                     har bir narxda yo `vehicleType`, yo `vehicleId` bo'lishi kerak —
+                     ikkalasi birga ham, ikkalasi bo'sh ham bo'lmaydi. -->
+                <div class="mt-7">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="min-w-0">
+                            <h4 class="text-[15px] font-medium text-slate-200">Narxlar</h4>
+                            <p class="mt-1 text-[13px] leading-snug text-slate-500">
+                                Har bir qator — transport turi <span class="text-slate-400">yoki</span> aniq model uchun narx.
+                            </p>
+                        </div>
+                        <button type="button" data-service-price-add
+                                class="flex h-11 shrink-0 items-center gap-2 rounded-2xl border border-white/[0.09] px-4 text-sm font-medium text-white transition hover:border-brand-500/40 hover:bg-brand-500/10 hover:text-brand-400">
+                            <iconsax-icon name="add" type="linear" size="20"></iconsax-icon>
+                            Narx qo'shish
+                        </button>
+                    </div>
+
+                    <div id="service-price-rows" class="mt-4 space-y-3"></div>
+
+                    <p id="service-price-empty" hidden
+                       class="mt-4 flex items-start gap-2.5 rounded-2xl border border-white/[0.07] bg-ink-800/60 px-4 py-3.5 text-[13px] leading-snug text-slate-400">
+                        <iconsax-icon name="info-circle" type="bold" size="18" class="mt-px shrink-0 text-slate-500"></iconsax-icon>
+                        <span>Narxsiz xizmatni saqlash mumkin, lekin uni buyurtmaga qo'shib bo'lmaydi.</span>
+                    </p>
+                </div>
+
+                <!-- Modal top-layer'da chiziladi, ya'ni toast uning ortida qoladi —
+                     shu sababli forma xatolari shu yerda ko'rsatiladi. -->
+                <p id="service-form-error" hidden role="alert"
+                   class="mt-5 flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                    <iconsax-icon name="danger" type="bold" size="18" class="mt-px shrink-0 text-red-400"></iconsax-icon>
+                    <span data-text>Xatolik</span>
+                </p>
+            </div>
+
+            <div class="flex flex-wrap justify-end gap-3 border-t border-white/[0.07] p-6 sm:px-7">
+                <button type="button" data-service-cancel
+                        class="h-12 rounded-2xl border border-white/[0.09] px-5 text-[15px] font-medium text-white transition hover:border-white/20 hover:bg-white/[0.05]">
+                    Bekor qilish
+                </button>
+                <button type="submit" data-service-submit
+                        class="flex h-12 items-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-700 via-brand-600 to-brand-500 px-6 text-[15px] font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60 active:scale-[0.99]">
+                    <span data-service-submit-label>Saqlash</span>
+                </button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Bitta narx qatorining andozasi — nusxalari /js/settings/services.js da to'ldiriladi. -->
+    <template id="service-price-template">
+        <div data-price-row class="rounded-2xl border border-white/[0.07] bg-ink-800/60 p-3">
+            <div class="flex flex-wrap items-center gap-2.5">
+                <select data-price-kind aria-label="Narx nimaga biriktiriladi"
+                        class="h-11 min-w-[150px] flex-1 rounded-xl border border-white/[0.07] bg-ink-800 px-3.5 text-sm text-white transition focus:border-brand-500/60 focus:outline-none focus:ring-4 focus:ring-brand-500/10">
+                    <option value="TYPE">Transport turi</option>
+                    <option value="VEHICLE">Aniq model</option>
+                </select>
+
+                <select data-price-target aria-label="Transport turi yoki modeli"
+                        class="h-11 min-w-[160px] flex-1 rounded-xl border border-white/[0.07] bg-ink-800 px-3.5 text-sm text-white transition focus:border-brand-500/60 focus:outline-none focus:ring-4 focus:ring-brand-500/10">
+                </select>
+
+                <div class="relative min-w-[150px] flex-1">
+                    <input data-price-value type="number" min="0" step="1000" inputmode="decimal" placeholder="0"
+                           class="h-11 w-full rounded-xl border border-white/[0.07] bg-ink-800 pl-3.5 pr-14 text-sm text-white transition placeholder:text-slate-500 focus:border-brand-500/60 focus:outline-none focus:ring-4 focus:ring-brand-500/10">
+                    <span class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-slate-500">so'm</span>
+                </div>
+
+                <button type="button" data-price-remove aria-label="Narx qatorini olib tashlash"
+                        class="flex size-11 shrink-0 items-center justify-center rounded-xl border border-white/[0.07] text-slate-400 transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400">
+                    <iconsax-icon name="trash" type="linear" size="18"></iconsax-icon>
+                </button>
+            </div>
+        </div>
+    </template>
+
+    <!-- ══ O'chirishni tasdiqlash ════════════════════════════════════════════
+         DELETE /api/service/delete/{id} — bu haqiqiy o'chirish: xizmat bilan
+         birga uning barcha narxlari (orphanRemoval) ham yo'qoladi. -->
+    <dialog id="service-delete-modal" aria-labelledby="service-delete-title">
+        <div class="w-[min(92vw,440px)] rounded-[26px] border border-white/[0.07] bg-ink-850 p-6 text-left shadow-2xl shadow-black/60 sm:p-7">
+            <div class="flex items-start gap-3.5">
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-red-500/10">
+                    <iconsax-icon name="danger" type="bold" size="22" class="text-red-400"></iconsax-icon>
+                </span>
+                <div class="min-w-0">
+                    <h3 id="service-delete-title" class="text-lg font-semibold text-white">Xizmatni o'chirish</h3>
+                    <p class="mt-1.5 text-sm leading-snug text-slate-400">
+                        <span id="service-delete-name" class="font-medium text-white">—</span>
+                        va unga kiritilgan <span id="service-delete-prices" class="font-medium text-white">0 ta</span>
+                        narx butunlay o'chiriladi. Bu amalni ortga qaytarib bo'lmaydi.
+                    </p>
+                </div>
+            </div>
+
+            <p id="service-delete-error" hidden role="alert"
+               class="mt-5 flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                <iconsax-icon name="danger" type="bold" size="18" class="mt-px shrink-0 text-red-400"></iconsax-icon>
+                <span data-text>Xatolik</span>
+            </p>
+
+            <div class="mt-7 flex flex-wrap justify-end gap-3">
+                <button type="button" data-service-delete-cancel
+                        class="h-12 rounded-2xl border border-white/[0.09] px-5 text-[15px] font-medium text-white transition hover:border-white/20 hover:bg-white/[0.05]">
+                    Bekor qilish
+                </button>
+                <button type="button" data-service-delete-confirm
+                        class="flex h-12 items-center gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/15 px-6 text-[15px] font-semibold text-red-200 transition hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-60">
+                    <span data-service-delete-label>O'chirish</span>
+                </button>
+            </div>
+        </div>
+    </dialog>
 
     <script th:src="@{/js/settings/services.js}" defer></script>
 </main>
