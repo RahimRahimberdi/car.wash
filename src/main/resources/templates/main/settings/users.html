@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="uz" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page('Xodimlar', ~{::main})}">
+<!--
+  Xodimlar — /api/user CRUD interfeysi. Butun mantiq /js/settings/users.js da.
+
+  API'ning uchta cheklovi interfeysga bevosita ta'sir qiladi:
+
+  1. save() rolni qat'iy `EMPLOYEE` qilib qo'yadi, update() esa rolga umuman
+     tegmaydi. Shuning uchun formada rol tanlash yo'q — u faqat ko'rsatiladi.
+  2. update() ham validate() dan o'tadi, ya'ni parol MAJBURIY. "Bo'sh qoldirsangiz
+     eski parol saqlanadi" degan odatiy naqsh bu yerda 400 qaytaradi.
+  3. UserResponse'da `avatar` maydoni yo'q va rasm papkasi HTTP orqali
+     tarqatilmaydi. Rasmni yuklab bo'ladi, lekin qaytarib ko'rsatib bo'lmaydi —
+     ro'yxatda bosh harf turadi.
+
+  Jadval qatorlari JS tomonidan chiziladi, ulardagi ikonkalar shu yerda e'lon qilinadi:
+  iconsax: edit-2:linear, trash:linear
+-->
+<body>
+
+<main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8"
+      th:attr="data-current-user-id=${currentUser == null ? '' : currentUser.id}">
+    <div class="mx-auto max-w-6xl space-y-6">
+
+        <!-- ══ Asboblar paneli ═══════════════════════════════════════════════ -->
+        <section class="rounded-3xl border border-line bg-ink-850/90 p-4 shadow-2xl shadow-black/40 sm:p-5">
+            <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
+
+                <div class="relative">
+                    <iconsax-icon name="search-normal" type="linear" size="20"
+                                  class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle"></iconsax-icon>
+                    <label for="user-search" class="sr-only">Ism, login yoki telefon bo'yicha qidirish</label>
+                    <input id="user-search" type="search" autocomplete="off"
+                           placeholder="Ism, login yoki telefon bo'yicha qidirish"
+                           class="h-12 w-full rounded-2xl border border-edge bg-ink-800 pl-12 pr-4 text-base text-white transition placeholder:text-subtle focus:border-brand-500">
+                </div>
+
+                <select id="user-role-filter" aria-label="Rol bo'yicha saralash"
+                        class="h-12 w-full rounded-2xl border border-edge bg-ink-800 px-4 text-base text-white transition focus:border-brand-500 sm:w-44">
+                    <option value="">Barcha rollar</option>
+                    <option value="COMPANY_MANAGER">Rahbar</option>
+                    <option value="EMPLOYEE">Ishchi</option>
+                    <option value="SUPER_ADMIN">Super Admin</option>
+                </select>
+
+                <button type="button" data-user-create
+                        class="flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-600 px-5 text-base font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:brightness-110 sm:w-auto">
+                    <iconsax-icon name="user-add" type="linear" size="22"></iconsax-icon>
+                    Yangi xodim
+                </button>
+            </div>
+        </section>
+
+        <!-- ══ Jadval ════════════════════════════════════════════════════════ -->
+        <section class="overflow-hidden rounded-3xl border border-line bg-ink-850/90 shadow-2xl shadow-black/40">
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+                <h2 class="text-lg font-semibold text-white">Xodimlar ro'yxati</h2>
+                <span id="user-count" role="status" aria-live="polite"
+                      class="rounded-lg border border-line bg-ink-800 px-2.5 py-1 text-xs tabular-nums text-muted">—</span>
+            </div>
+
+            <!-- Yuklanmoqda — jadvalning o'z shaklida. -->
+            <div id="user-loading" class="px-5 py-4" aria-hidden="true">
+                <div class="flex items-center gap-4 border-b border-line py-3">
+                    <div class="h-2.5 w-6 animate-pulse rounded bg-white/[0.06]"></div>
+                    <div class="h-2.5 w-28 animate-pulse rounded bg-white/[0.06]"></div>
+                    <div class="h-2.5 w-20 animate-pulse rounded bg-white/[0.06]"></div>
+                    <div class="h-2.5 w-16 animate-pulse rounded bg-white/[0.06]"></div>
+                </div>
+                <div class="flex items-center gap-4 py-3.5">
+                    <div class="h-3 w-6 animate-pulse rounded bg-white/[0.05]"></div>
+                    <div class="size-10 animate-pulse rounded-full bg-white/[0.05]"></div>
+                    <div class="h-3.5 flex-1 animate-pulse rounded bg-white/[0.05]"></div>
+                    <div class="h-6 w-20 animate-pulse rounded-lg bg-white/[0.05]"></div>
+                    <div class="size-9 animate-pulse rounded-xl bg-white/[0.05]"></div>
+                </div>
+                <div class="flex items-center gap-4 py-3.5">
+                    <div class="h-3 w-6 animate-pulse rounded bg-white/[0.04]"></div>
+                    <div class="size-10 animate-pulse rounded-full bg-white/[0.04]"></div>
+                    <div class="h-3.5 flex-1 animate-pulse rounded bg-white/[0.04]"></div>
+                    <div class="h-6 w-20 animate-pulse rounded-lg bg-white/[0.04]"></div>
+                    <div class="size-9 animate-pulse rounded-xl bg-white/[0.04]"></div>
+                </div>
+                <div class="flex items-center gap-4 py-3.5">
+                    <div class="h-3 w-6 animate-pulse rounded bg-white/[0.03]"></div>
+                    <div class="size-10 animate-pulse rounded-full bg-white/[0.03]"></div>
+                    <div class="h-3.5 flex-1 animate-pulse rounded bg-white/[0.03]"></div>
+                    <div class="h-6 w-20 animate-pulse rounded-lg bg-white/[0.03]"></div>
+                    <div class="size-9 animate-pulse rounded-xl bg-white/[0.03]"></div>
+                </div>
+            </div>
+
+            <!-- Jadval -->
+            <div id="user-table" hidden class="scroll-x" data-overflow-watch>
+                <table class="w-full min-w-200 text-left">
+                    <thead>
+                    <tr class="border-b border-line text-2xs uppercase tracking-[0.12em] text-subtle">
+                        <th scope="col" class="w-16 px-5 py-3.5 font-semibold">#</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Xodim</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Telefon</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Rol</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Qo'shilgan</th>
+                        <th scope="col" class="px-5 py-3.5 text-right font-semibold">Amallar</th>
+                    </tr>
+                    </thead>
+                    <tbody id="user-rows" class="divide-y divide-line-soft"></tbody>
+                </table>
+            </div>
+
+            <!-- Bo'sh -->
+            <div id="user-empty" hidden class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-line bg-ink-800">
+                    <iconsax-icon name="profile-2user" type="bold" size="30" class="text-subtle"></iconsax-icon>
+                </span>
+                <p class="mt-4 text-base font-medium text-white">Hozircha xodim qo'shilmagan</p>
+                <p class="mt-1.5 max-w-sm text-sm text-muted">
+                    Birinchi xodimni qo'shing — u o'z logini bilan tizimga kirib, buyurtmalar bilan ishlaydi.
+                </p>
+                <button type="button" data-user-create
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-edge px-5 text-sm font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    <iconsax-icon name="user-add" type="linear" size="20"></iconsax-icon>
+                    Yangi xodim
+                </button>
+            </div>
+
+            <!-- Natija yo'q -->
+            <div id="user-no-results" hidden class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-line bg-ink-800">
+                    <iconsax-icon name="search-normal" type="linear" size="28" class="text-subtle"></iconsax-icon>
+                </span>
+                <p class="mt-4 text-base font-medium text-white">Natija topilmadi</p>
+                <p id="user-no-results-text" class="mt-1.5 max-w-sm text-sm text-muted">
+                    Qidiruvga mos xodim yo'q.
+                </p>
+                <button type="button" data-user-clear-filters
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-edge px-5 text-sm font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    <iconsax-icon name="close-circle" type="linear" size="20"></iconsax-icon>
+                    Saralashni tozalash
+                </button>
+            </div>
+
+            <!-- Xatolik -->
+            <div id="user-error" hidden role="alert" class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-red-500/25 bg-red-500/10">
+                    <iconsax-icon name="danger" type="bold" size="30" class="text-red-400"></iconsax-icon>
+                </span>
+                <p id="user-error-title" class="mt-4 text-base font-medium text-white">Ro'yxatni yuklab bo'lmadi</p>
+                <p id="user-error-text" class="mt-1.5 max-w-sm text-sm text-muted">Server bilan aloqa yo'q.</p>
+                <button type="button" data-user-reload
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-edge px-5 text-sm font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    <iconsax-icon name="refresh-arrow-01" type="linear" size="20"></iconsax-icon>
+                    Qayta urinish
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- ══ Qo'shish / tahrirlash oynasi ══════════════════════════════════════
+         So'rov multipart/form-data bo'lib ketadi (UserResource @ModelAttribute),
+         shuning uchun bu forma JSON emas, FormData yuboradi. -->
+    <dialog id="user-modal" aria-labelledby="user-modal-title">
+        <form id="user-form" novalidate
+              class="flex max-h-[92vh] w-[min(94vw,36rem)] flex-col rounded-3xl border border-line bg-ink-850 text-left shadow-2xl shadow-black/60">
+
+            <div class="flex items-start gap-3.5 p-6 pb-0 sm:p-7 sm:pb-0" data-sheet-handle>
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-500/10">
+                    <iconsax-icon name="profile-2user" type="bold" size="22" class="text-brand-400"></iconsax-icon>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <h2 id="user-modal-title" class="text-lg font-semibold text-white">Yangi xodim</h2>
+                    <p id="user-modal-text" class="mt-1 text-sm text-muted">Ism, telefon va kirish ma'lumotlarini kiriting</p>
+                </div>
+                <button type="button" data-user-cancel aria-label="Yopish"
+                        class="tap -mr-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl text-subtle transition hover:bg-white/[0.06] hover:text-white">
+                    <iconsax-icon name="close-circle" type="linear" size="21"></iconsax-icon>
+                </button>
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-7">
+
+                <!-- ── Rasm ───────────────────────────────────────────────────
+                     Server rasmni saqlaydi, lekin UserResponse uni qaytarmaydi
+                     va papka HTTP orqali tarqatilmaydi — shuning uchun bu yerda
+                     faqat tanlangan faylning mahalliy ko'rinishi bor. -->
+                <div class="flex flex-wrap items-center gap-4">
+                    <span class="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-gradient-to-br from-brand-600/30 to-brand-500/10 text-xl font-bold text-white">
+                        <span data-avatar-initial>?</span>
+                        <img data-avatar-image alt="" hidden class="absolute inset-0 size-full object-cover">
+                    </span>
+
+                    <div class="min-w-0 flex-1">
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <input id="user-avatar" name="avatar" type="file" accept="image/*" class="peer sr-only">
+                            <label for="user-avatar"
+                                   class="flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-edge px-3.5 text-sm font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05] peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-focus">
+                                <iconsax-icon name="gallery-add" type="linear" size="18" class="text-subtle"></iconsax-icon>
+                                <span data-avatar-label>Rasm tanlash</span>
+                            </label>
+                            <button type="button" data-avatar-clear hidden
+                                    class="flex h-10 items-center gap-2 rounded-xl border border-line px-3 text-sm text-muted transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300">
+                                <iconsax-icon name="close-circle" type="linear" size="18"></iconsax-icon>
+                                Olib tashlash
+                            </button>
+                        </div>
+                        <p data-error-for="user-avatar" hidden class="mt-2 text-xs text-red-300"></p>
+                        <p class="mt-2 text-xs leading-snug text-subtle">
+                            Ixtiyoriy, 10 MB gacha. Rasm serverga saqlanadi, ammo API uni qaytarmagani
+                            uchun ro'yxatda hozircha bosh harf ko'rinadi.
+                        </p>
+                    </div>
+                </div>
+
+                <div class="mt-7 grid gap-5 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label for="user-full-name" class="mb-2 block text-base font-medium text-slate-200">
+                            To'liq ism <span class="text-red-400" aria-hidden="true">*</span>
+                        </label>
+                        <input id="user-full-name" name="fullName" type="text" autocomplete="name" maxlength="120" required
+                               placeholder="Masalan: Aziz Karimov"
+                               class="h-13 w-full rounded-2xl border border-edge bg-ink-800 px-4 text-base text-white transition placeholder:text-subtle focus:border-brand-500 aria-invalid:border-red-500/70">
+                        <p data-error-for="user-full-name" hidden class="mt-2 text-xs text-red-300"></p>
+                    </div>
+
+                    <div>
+                        <label for="user-phone" class="mb-2 block text-base font-medium text-slate-200">
+                            Telefon raqami <span class="text-red-400" aria-hidden="true">*</span>
+                        </label>
+                        <div class="relative">
+                            <iconsax-icon name="call" type="linear" size="18"
+                                          class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle"></iconsax-icon>
+                            <input id="user-phone" name="phoneNumber" type="tel" inputmode="tel" autocomplete="tel" maxlength="24" required
+                                   placeholder="+998 90 123 45 67"
+                                   class="h-13 w-full rounded-2xl border border-edge bg-ink-800 pl-11 pr-4 text-base tabular-nums text-white transition placeholder:text-subtle focus:border-brand-500 aria-invalid:border-red-500/70">
+                        </div>
+                        <p data-error-for="user-phone" hidden class="mt-2 text-xs text-red-300"></p>
+                    </div>
+
+                    <div>
+                        <label for="user-username" class="mb-2 block text-base font-medium text-slate-200">
+                            Login <span class="text-red-400" aria-hidden="true">*</span>
+                        </label>
+                        <div class="relative">
+                            <iconsax-icon name="user" type="linear" size="18"
+                                          class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle"></iconsax-icon>
+                            <input id="user-username" name="username" type="text" autocomplete="off" maxlength="60" required
+                                   spellcheck="false" autocapitalize="none"
+                                   placeholder="aziz.karimov"
+                                   class="h-13 w-full rounded-2xl border border-edge bg-ink-800 pl-11 pr-4 text-base text-white transition placeholder:text-subtle focus:border-brand-500 aria-invalid:border-red-500/70">
+                        </div>
+                        <p data-error-for="user-username" hidden class="mt-2 text-xs text-red-300"></p>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="user-password" class="mb-2 block text-base font-medium text-slate-200">
+                            <span data-password-label>Parol</span> <span class="text-red-400" aria-hidden="true">*</span>
+                        </label>
+                        <div class="relative">
+                            <iconsax-icon name="key" type="linear" size="18"
+                                          class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle"></iconsax-icon>
+                            <input id="user-password" name="password" type="password" autocomplete="new-password" maxlength="72" required
+                                   placeholder="Kamida 4 belgi"
+                                   class="h-13 w-full rounded-2xl border border-edge bg-ink-800 pl-11 pr-14 text-base text-white transition placeholder:text-subtle focus:border-brand-500 aria-invalid:border-red-500/70">
+                            <button type="button" data-password-toggle="user-password"
+                                    aria-label="Parolni ko'rsatish" aria-pressed="false"
+                                    class="tap absolute right-3 top-1/2 -translate-y-1/2 rounded-xl p-2 text-subtle transition hover:text-slate-300">
+                                <iconsax-icon name="eye" type="bold" size="18"></iconsax-icon>
+                            </button>
+                        </div>
+                        <p data-error-for="user-password" hidden class="mt-2 text-xs text-red-300"></p>
+
+                        <!-- Tahrirlashda ham parol majburiy: UserServiceImpl.update()
+                             ham validate() dan o'tadi. Buni yashirmay aytamiz. -->
+                        <p id="user-password-note" hidden
+                           class="mt-2.5 flex items-start gap-2.5 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-xs leading-snug text-amber-200">
+                            <iconsax-icon name="warning-2" type="bold" size="18" class="mt-px shrink-0 text-amber-400"></iconsax-icon>
+                            <span>Saqlashda parol albatta yangilanadi — API tahrirlashda ham parolni talab qiladi. Xodimga yangi parolni yetkazishni unutmang.</span>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Rol serverda belgilanadi: save() uni EMPLOYEE qiladi, update()
+                     esa rolga tegmaydi. Shuning uchun tanlov emas, ma'lumot. -->
+                <p id="user-role-note"
+                   class="mt-6 flex items-start gap-2.5 rounded-2xl border border-line bg-ink-800/60 px-4 py-3.5 text-xs leading-snug text-muted">
+                    <iconsax-icon name="info-circle" type="bold" size="18" class="mt-px shrink-0 text-subtle"></iconsax-icon>
+                    <span data-text>Yangi xodim «Ishchi» rolida qo'shiladi. Rolni interfeys orqali o'zgartirib bo'lmaydi.</span>
+                </p>
+            </div>
+
+            <div class="border-t border-line p-6 sm:px-7">
+                <p id="user-form-error" hidden role="alert"
+                   class="mb-4 flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                    <iconsax-icon name="danger" type="bold" size="18" class="mt-px shrink-0 text-red-400"></iconsax-icon>
+                    <span data-text>Xatolik</span>
+                </p>
+
+                <div class="flex flex-wrap justify-end gap-3">
+                    <button type="button" data-user-cancel
+                            class="h-12 rounded-2xl border border-edge px-5 text-base font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                        Bekor qilish
+                    </button>
+                    <button type="submit" data-user-submit
+                            class="flex h-12 items-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-600 px-6 text-base font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60">
+                        <span data-user-submit-label>Saqlash</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- ══ O'chirishni tasdiqlash ════════════════════════════════════════════
+         DELETE /api/user/{id} yozuvni o'chirmaydi, faqat isActive = false qiladi.
+         API'da qayta faollashtirish yo'q, shuning uchun matn shunga moslangan. -->
+    <dialog id="user-delete-modal" aria-labelledby="user-delete-title">
+        <div class="w-[min(92vw,27.5rem)] rounded-3xl border border-line bg-ink-850 p-6 text-left shadow-2xl shadow-black/60 sm:p-7">
+            <div class="flex items-start gap-3.5" data-sheet-handle>
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-red-500/10">
+                    <iconsax-icon name="user-remove" type="bold" size="22" class="text-red-400"></iconsax-icon>
+                </span>
+                <div class="min-w-0">
+                    <h2 id="user-delete-title" class="text-lg font-semibold text-white">Xodimni o'chirish</h2>
+                    <p class="mt-1.5 text-sm leading-snug text-muted">
+                        <span id="user-delete-name" class="font-medium text-white">—</span>
+                        ro'yxatdan olib tashlanadi va tizimga kira olmaydi.
+                        Uning eski buyurtmalari joyida qoladi.
+                    </p>
+                </div>
+            </div>
+
+            <p class="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-xs leading-snug text-amber-200">
+                <iconsax-icon name="warning-2" type="bold" size="18" class="mt-px shrink-0 text-amber-400"></iconsax-icon>
+                <span>Xodimni interfeys orqali qayta tiklab bo'lmaydi, va uning logini boshqa xodimga berilmaydi.</span>
+            </p>
+
+            <p id="user-delete-error" hidden role="alert"
+               class="mt-4 flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                <iconsax-icon name="danger" type="bold" size="18" class="mt-px shrink-0 text-red-400"></iconsax-icon>
+                <span data-text>Xatolik</span>
+            </p>
+
+            <div class="mt-7 flex flex-wrap justify-end gap-3">
+                <button type="button" data-user-delete-cancel
+                        class="h-12 rounded-2xl border border-edge px-5 text-base font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    Bekor qilish
+                </button>
+                <button type="button" data-user-delete-confirm
+                        class="flex h-12 items-center gap-2.5 rounded-2xl border border-red-500/40 bg-red-500/15 px-6 text-base font-semibold text-red-200 transition hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-60">
+                    <span data-user-delete-label>O'chirish</span>
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <script th:src="@{/js/settings/users.js}" defer></script>
+</main>
+
+</body>
+</html>

@@ -86,6 +86,9 @@ public class SecurityConfig {
                                 "/vendor/**",
                                 "/favicon.ico"
                         ).permitAll()
+                        // Admin panel — faqat SUPER_ADMIN. CustomUserDetails
+                        // "ROLE_" + role.name() beradi, ya'ni ROLE_SUPER_ADMIN.
+                        .requestMatchers("/admin/**").hasRole("SUPER_ADMIN")
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form

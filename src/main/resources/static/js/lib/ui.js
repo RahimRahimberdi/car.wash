@@ -241,6 +241,48 @@
     schedule();
   }
 
+  /* ── Header scroll edge ───────────────────────────────────────────────────
+     A translucent bar earns an edge only once content is actually passing
+     underneath it. Both layouts use #app-header, so this lives here rather
+     than in either one. */
+
+  var scrollQueued = false;
+
+  function syncScrolled() {
+    scrollQueued = false;
+    if (window.scrollY > 4) root.setAttribute("data-scrolled", "");
+    else root.removeAttribute("data-scrolled");
+  }
+
+  function queueScrollSync() {
+    if (scrollQueued) return;
+    scrollQueued = true;
+    requestAnimationFrame(syncScrolled);
+  }
+
+  window.addEventListener("scroll", queueScrollSync, { passive: true });
+  syncScrolled();
+
+  /* ── Password reveal ──────────────────────────────────────────────────────
+     Any [data-password-toggle="<input id>"] button, anywhere. Delegated, so it
+     works on inputs that only exist once a dialog opens. */
+
+  document.addEventListener("click", function (event) {
+    var button = event.target.closest("[data-password-toggle]");
+    if (!button) return;
+
+    var input = document.getElementById(button.getAttribute("data-password-toggle"));
+    if (!input) return;
+
+    var revealed = input.type === "password";
+    input.type = revealed ? "text" : "password";
+
+    button.setAttribute("aria-pressed", String(revealed));
+    button.setAttribute("aria-label", revealed ? "Parolni yashirish" : "Parolni ko'rsatish");
+    var icon = button.querySelector("iconsax-icon");
+    if (icon) icon.setAttribute("name", revealed ? "eye-slash" : "eye");
+  });
+
   /* ── Field-level errors ───────────────────────────────────────────────────
      A message beside the control it belongs to, and the control itself marked
      invalid — a banner alone leaves a screen reader on a field that reports as

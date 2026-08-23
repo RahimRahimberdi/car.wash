@@ -1,25 +1,11 @@
 /**
- * Kirish sahifasi: parolni ko'rsatish tugmasi va yuborilish holati.
+ * Kirish sahifasi: yuborilish holati.
+ *
+ * Parolni ko'rsatish tugmasi /js/lib/ui.js da — u [data-password-toggle] ni
+ * butun ilova bo'ylab bir xil boshqaradi.
  */
 (function () {
   "use strict";
-
-  /* ── Parolni ko'rsatish / yashirish ─────────────────────────────────────── */
-
-  document.addEventListener("click", function (event) {
-    var button = event.target.closest("[data-password-toggle]");
-    if (!button) return;
-
-    var input = document.getElementById(button.getAttribute("data-password-toggle"));
-    if (!input) return;
-
-    var revealed = input.type === "password";
-    input.type = revealed ? "text" : "password";
-
-    button.setAttribute("aria-pressed", String(revealed));
-    button.setAttribute("aria-label", revealed ? "Parolni yashirish" : "Parolni ko'rsatish");
-    button.querySelector("iconsax-icon").setAttribute("name", revealed ? "eye-slash" : "eye");
-  });
 
   /* ── Yuborilish holati ──────────────────────────────────────────────────────
      Bosish bilan sahifa almashishi orasida hech qanday javob bo'lmasa, sekin
@@ -35,8 +21,10 @@
     submit.disabled = busy;
     submit.setAttribute("aria-busy", String(busy));
     if (label) label.textContent = busy ? "Kirilmoqda..." : "Kirish";
-    if (icon) icon.setAttribute("name", busy ? "refresh-arrow-01" : "login-01");
-    if (icon) icon.classList.toggle("animate-spin", busy);
+    if (icon) {
+      icon.setAttribute("name", busy ? "refresh-arrow-01" : "login-01");
+      icon.classList.toggle("animate-spin", busy);
+    }
   }
 
   if (form) {

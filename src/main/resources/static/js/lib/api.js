@@ -38,31 +38,48 @@
   Fluid.apiClient = function (messages) {
     messages = messages || {};
 
+    /**
+     * Tartib muhim. Avval tarjima jadvali, keyin 5xx, undan keyingina
+     * serverning o'z matni.
+     *
+     * 5xx tekshiruvi `payload.message` dan OLDIN turishi shart:
+     * GlobalExceptionHandler har qanday ushlanmagan xatoni
+     * `{"message": "Internal server error"}` qilib qaytaradi, ya'ni matn har
+     * doim mavjud. Agar oldin uni qaytarsak, foydalanuvchi hech qachon
+     * tushunarli xabar ko'rmaydi — faqat inglizcha server matnini ko'radi.
+     */
     function describe(payload, status) {
-      if (payload && typeof payload.message === "string") {
-        return messages[payload.message] || payload.message;
-      }
+      var raw = payload && typeof payload.message === "string" ? payload.message : null;
+
+      if (raw && messages[raw]) return messages[raw];
+      if (status >= 500) return COMMON.server;
+      if (raw) return raw;
+
       /* Bean Validation xatolari {maydon: "xabar"} ko'rinishida qaytadi. */
       if (payload && typeof payload === "object") {
         var keys = Object.keys(payload);
         if (keys.length && typeof payload[keys[0]] === "string") return payload[keys[0]];
       }
-      if (status >= 500) return COMMON.server;
       return COMMON.unknown;
     }
 
     async function request(path, options) {
+      options = options || {};
+
+      /* Multipart so'rovda Content-Type ni O'ZIMIZ qo'ymaymiz: brauzer uni
+         boundary bilan birga yozishi kerak. Qo'lda yozilsa Spring qismlarni
+         ajrata olmay 400 qaytaradi. */
+      var multipart = typeof FormData !== "undefined" && options.body instanceof FormData;
+      var headers = Object.assign(
+        multipart ? { Accept: "application/json" } : { "Content-Type": "application/json", Accept: "application/json" },
+        options.headers || {}
+      );
+
       var response;
       try {
         response = await fetch(
           path,
-          Object.assign(
-            {
-              credentials: "same-origin",
-              headers: { "Content-Type": "application/json", Accept: "application/json" }
-            },
-            options
-          )
+          Object.assign({ credentials: "same-origin" }, options, { headers: headers })
         );
       } catch (e) {
         /* fetch faqat tarmoq darajasida yiqiladi — bu server xatosi emas. */

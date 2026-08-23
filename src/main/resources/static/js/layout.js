@@ -5,7 +5,9 @@
  *   data-sidebar="collapsed"      — desktopda panel yig'ilgan (faqat ikonkalar)
  *   data-sidebar-drawer="open"    — mobil qurilmada panel chapdan chiqib turibdi
  *   data-drawer-dragging          — panelni JS boshqaryapti, CSS o'tishlari o'chirilgan
- *   data-scrolled                 — sahifa pastga surilgan (yuqori panel chekkasi uchun)
+ *
+ * Yuqori panel chekkasi (data-scrolled) bu yerda emas — u ikkala layoutga ham
+ * kerak, shuning uchun /js/lib/ui.js da.
  *
  * Tugmalar (istalgan sahifada ishlatsa bo'ladi):
  *   [data-sidebar-toggle]  — yig'ish / yoyish
@@ -303,22 +305,6 @@
     button.setAttribute("aria-expanded", String(group.hasAttribute("data-open")));
   }
 
-  /* ── Yuqori panel chekkasi ──────────────────────────────────────────────── */
-
-  var scrollQueued = false;
-
-  function syncScrolled() {
-    scrollQueued = false;
-    if (window.scrollY > 4) root.setAttribute("data-scrolled", "");
-    else root.removeAttribute("data-scrolled");
-  }
-
-  function queueScrollSync() {
-    if (scrollQueued) return;
-    scrollQueued = true;
-    requestAnimationFrame(syncScrolled);
-  }
-
   /* ── Hodisalar ──────────────────────────────────────────────────────────── */
 
   document.addEventListener(
@@ -403,7 +389,6 @@
     backdrop.addEventListener("pointercancel", onPointerUp);
   }
 
-  window.addEventListener("scroll", queueScrollSync, { passive: true });
   window.addEventListener("scroll", hideTooltip, true);
 
   window.addEventListener("resize", function () {
@@ -414,6 +399,5 @@
 
   syncInert();
   syncCollapseLabel();
-  syncScrolled();
   if (opener) opener.setAttribute("aria-expanded", "false");
 })();

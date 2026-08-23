@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="uz" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{admin/layout :: page('Kompaniyalar', ~{::main})}">
+<!--
+  Kompaniyalar — /api/company CRUD interfeysi. Butun mantiq /js/admin/companies.js da.
+
+  API'ning uchta xatti-harakati interfeysga bevosita ta'sir qiladi:
+
+  1. save() faqat kompaniya yaratmaydi. U yana:
+       · UserService.generateManagerUser() — nomdan login yasab, paroli "1234"
+         bo'lgan RAHBAR hisobini ochadi;
+       · SubscriptionService.createWeeklySubscription() — haftalik obuna boshlaydi.
+     CompanyResponse bu loginni qaytarmaydi, shuning uchun forma uni oldindan
+     hisoblab ko'rsatadi va shartini aytadi.
+  2. delete() kompaniya bilan birga uning BARCHA xodimlarini o'chiradi
+     (deactivateAllByCompanyId). Tasdiqlash oynasi shuni aytadi.
+  3. update() `isActive` ga tegmaydi — o'chirilganini interfeys orqali qaytarib
+     bo'lmaydi.
+
+  Jadval qatorlari JS tomonidan chiziladi, ulardagi ikonkalar shu yerda e'lon qilinadi:
+  iconsax: edit-2:linear, trash:linear, location:linear
+-->
+<body>
+
+<main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-7xl space-y-6">
+
+        <!-- ══ Asboblar paneli ═══════════════════════════════════════════════ -->
+        <section class="rounded-3xl border border-line bg-ink-850/90 p-4 shadow-2xl shadow-black/40 sm:p-5">
+            <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
+
+                <div class="relative">
+                    <iconsax-icon name="search-normal" type="linear" size="20"
+                                  class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle"></iconsax-icon>
+                    <label for="company-search" class="sr-only">Nomi, manzil yoki telefon bo'yicha qidirish</label>
+                    <input id="company-search" type="search" autocomplete="off"
+                           placeholder="Nomi, manzil yoki telefon bo'yicha qidirish"
+                           class="h-12 w-full rounded-2xl border border-edge bg-ink-800 pl-12 pr-4 text-base text-white transition placeholder:text-subtle focus:border-admin-400">
+                </div>
+
+                <button type="button" data-company-create
+                        class="flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-admin-700 to-admin-600 px-5 text-base font-semibold text-white shadow-lg shadow-admin-700/25 transition hover:brightness-110 sm:w-auto">
+                    <iconsax-icon name="add" type="linear" size="22"></iconsax-icon>
+                    Yangi kompaniya
+                </button>
+            </div>
+        </section>
+
+        <!-- ══ Jadval ════════════════════════════════════════════════════════ -->
+        <section class="overflow-hidden rounded-3xl border border-line bg-ink-850/90 shadow-2xl shadow-black/40">
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+                <h2 class="text-lg font-semibold text-white">Kompaniyalar ro'yxati</h2>
+                <span id="company-count" role="status" aria-live="polite"
+                      class="rounded-lg border border-line bg-ink-800 px-2.5 py-1 text-xs tabular-nums text-muted">—</span>
+            </div>
+
+            <!-- Yuklanmoqda — jadvalning o'z shaklida. -->
+            <div id="company-loading" class="px-5 py-4" aria-hidden="true">
+                <div class="flex items-center gap-4 border-b border-line py-3">
+                    <div class="h-2.5 w-6 animate-pulse rounded bg-white/[0.06]"></div>
+                    <div class="h-2.5 w-28 animate-pulse rounded bg-white/[0.06]"></div>
+                    <div class="h-2.5 w-20 animate-pulse rounded bg-white/[0.06]"></div>
+                    <div class="h-2.5 w-20 animate-pulse rounded bg-white/[0.06]"></div>
+                </div>
+                <div class="flex items-center gap-4 py-3.5">
+                    <div class="h-3 w-6 animate-pulse rounded bg-white/[0.05]"></div>
+                    <div class="size-10 animate-pulse rounded-xl bg-white/[0.05]"></div>
+                    <div class="h-3.5 flex-1 animate-pulse rounded bg-white/[0.05]"></div>
+                    <div class="h-3 w-24 animate-pulse rounded bg-white/[0.05]"></div>
+                    <div class="size-9 animate-pulse rounded-xl bg-white/[0.05]"></div>
+                </div>
+                <div class="flex items-center gap-4 py-3.5">
+                    <div class="h-3 w-6 animate-pulse rounded bg-white/[0.04]"></div>
+                    <div class="size-10 animate-pulse rounded-xl bg-white/[0.04]"></div>
+                    <div class="h-3.5 flex-1 animate-pulse rounded bg-white/[0.04]"></div>
+                    <div class="h-3 w-24 animate-pulse rounded bg-white/[0.04]"></div>
+                    <div class="size-9 animate-pulse rounded-xl bg-white/[0.04]"></div>
+                </div>
+                <div class="flex items-center gap-4 py-3.5">
+                    <div class="h-3 w-6 animate-pulse rounded bg-white/[0.03]"></div>
+                    <div class="size-10 animate-pulse rounded-xl bg-white/[0.03]"></div>
+                    <div class="h-3.5 flex-1 animate-pulse rounded bg-white/[0.03]"></div>
+                    <div class="h-3 w-24 animate-pulse rounded bg-white/[0.03]"></div>
+                    <div class="size-9 animate-pulse rounded-xl bg-white/[0.03]"></div>
+                </div>
+            </div>
+
+            <!-- Jadval -->
+            <div id="company-table" hidden class="scroll-x" data-overflow-watch>
+                <table class="w-full min-w-220 text-left">
+                    <thead>
+                    <tr class="border-b border-line text-2xs uppercase tracking-[0.12em] text-subtle">
+                        <th scope="col" class="w-16 px-5 py-3.5 font-semibold">#</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Kompaniya</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Telefon</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Joylashuv</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Qo'shilgan</th>
+                        <th scope="col" class="px-5 py-3.5 text-right font-semibold">Amallar</th>
+                    </tr>
+                    </thead>
+                    <tbody id="company-rows" class="divide-y divide-line-soft"></tbody>
+                </table>
+            </div>
+
+            <!-- Bo'sh -->
+            <div id="company-empty" hidden class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-line bg-ink-800">
+                    <iconsax-icon name="buildings-2" type="bold" size="30" class="text-subtle"></iconsax-icon>
+                </span>
+                <p class="mt-4 text-base font-medium text-white">Hozircha kompaniya yo'q</p>
+                <p class="mt-1.5 max-w-sm text-sm text-muted">
+                    Birinchi kompaniyani qo'shing — unga avtomatik ravishda rahbar hisobi va
+                    haftalik obuna ochiladi.
+                </p>
+                <button type="button" data-company-create
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-edge px-5 text-sm font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    <iconsax-icon name="add" type="linear" size="20"></iconsax-icon>
+                    Yangi kompaniya
+                </button>
+            </div>
+
+            <!-- Natija yo'q -->
+            <div id="company-no-results" hidden class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-line bg-ink-800">
+                    <iconsax-icon name="search-normal" type="linear" size="28" class="text-subtle"></iconsax-icon>
+                </span>
+                <p class="mt-4 text-base font-medium text-white">Natija topilmadi</p>
+                <p id="company-no-results-text" class="mt-1.5 max-w-sm text-sm text-muted">
+                    Qidiruvga mos kompaniya yo'q.
+                </p>
+                <button type="button" data-company-clear-filters
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-edge px-5 text-sm font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    <iconsax-icon name="close-circle" type="linear" size="20"></iconsax-icon>
+                    Qidiruvni tozalash
+                </button>
+            </div>
+
+            <!-- Xatolik -->
+            <div id="company-error" hidden role="alert" class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-red-500/25 bg-red-500/10">
+                    <iconsax-icon name="danger" type="bold" size="30" class="text-red-400"></iconsax-icon>
+                </span>
+                <p id="company-error-title" class="mt-4 text-base font-medium text-white">Ro'yxatni yuklab bo'lmadi</p>
+                <p id="company-error-text" class="mt-1.5 max-w-sm text-sm text-muted">Server bilan aloqa yo'q.</p>
+                <button type="button" data-company-reload
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-edge px-5 text-sm font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    <iconsax-icon name="refresh-arrow-01" type="linear" size="20"></iconsax-icon>
+                    Qayta urinish
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- ══ Qo'shish / tahrirlash oynasi ══════════════════════════════════════ -->
+    <dialog id="company-modal" aria-labelledby="company-modal-title">
+        <form id="company-form" novalidate
+              class="flex max-h-[92vh] w-[min(94vw,38rem)] flex-col rounded-3xl border border-line bg-ink-850 text-left shadow-2xl shadow-black/60">
+
+            <div class="flex items-start gap-3.5 p-6 pb-0 sm:p-7 sm:pb-0" data-sheet-handle>
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-admin-500/10">
+                    <iconsax-icon name="buildings-2" type="bold" size="22" class="text-admin-400"></iconsax-icon>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <h2 id="company-modal-title" class="text-lg font-semibold text-white">Yangi kompaniya</h2>
+                    <p id="company-modal-text" class="mt-1 text-sm text-muted">Nomi, aloqa ma'lumotlari va joylashuvi</p>
+                </div>
+                <button type="button" data-company-cancel aria-label="Yopish"
+                        class="tap -mr-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl text-subtle transition hover:bg-white/[0.06] hover:text-white">
+                    <iconsax-icon name="close-circle" type="linear" size="21"></iconsax-icon>
+                </button>
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-y-auto px-6 py-6 sm:px-7">
+                <div class="grid gap-5 sm:grid-cols-2">
+                    <div class="sm:col-span-2">
+                        <label for="company-title" class="mb-2 block text-base font-medium text-slate-200">
+                            Nomi <span class="text-red-400" aria-hidden="true">*</span>
+                        </label>
+                        <input id="company-title" name="title" type="text" autocomplete="off" maxlength="120" required
+                               placeholder="Masalan: MOYSAM"
+                               class="h-13 w-full rounded-2xl border border-edge bg-ink-800 px-4 text-base text-white transition placeholder:text-subtle focus:border-admin-400 aria-invalid:border-red-500/70">
+                        <p data-error-for="company-title" hidden class="mt-2 text-xs text-red-300"></p>
+                    </div>
+
+                    <div>
+                        <label for="company-phone" class="mb-2 block text-base font-medium text-slate-200">
+                            Telefon <span class="text-red-400" aria-hidden="true">*</span>
+                        </label>
+                        <div class="relative">
+                            <iconsax-icon name="call" type="linear" size="18"
+                                          class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle"></iconsax-icon>
+                            <input id="company-phone" name="phoneNumber" type="tel" inputmode="tel" autocomplete="off" maxlength="24" required
+                                   placeholder="+998 90 123 45 67"
+                                   class="h-13 w-full rounded-2xl border border-edge bg-ink-800 pl-11 pr-4 text-base tabular-nums text-white transition placeholder:text-subtle focus:border-admin-400 aria-invalid:border-red-500/70">
+                        </div>
+                        <p data-error-for="company-phone" hidden class="mt-2 text-xs text-red-300"></p>
+                    </div>
+
+                    <div>
+                        <label for="company-address" class="mb-2 block text-base font-medium text-slate-200">
+                            Manzil <span class="text-red-400" aria-hidden="true">*</span>
+                        </label>
+                        <input id="company-address" name="address" type="text" autocomplete="off" maxlength="200" required
+                               placeholder="Toshkent, Chilonzor 12"
+                               class="h-13 w-full rounded-2xl border border-edge bg-ink-800 px-4 text-base text-white transition placeholder:text-subtle focus:border-admin-400 aria-invalid:border-red-500/70">
+                        <p data-error-for="company-address" hidden class="mt-2 text-xs text-red-300"></p>
+                    </div>
+                </div>
+
+                <!-- ── Joylashuv ──────────────────────────────────────────────
+                     Server faqat `coordinates` obyekti bor-yo'qligini tekshiradi,
+                     ichidagi qiymatlarni emas — ya'ni bo'sh obyekt ham o'tib
+                     ketadi. Shuning uchun ikkalasi ham shu yerda majburiy. -->
+                <div class="mt-7">
+                    <div class="flex items-center gap-2.5">
+                        <iconsax-icon name="location" type="bold" size="18" class="text-subtle"></iconsax-icon>
+                        <h3 class="text-base font-medium text-slate-200">Joylashuv</h3>
+                    </div>
+
+                    <div class="mt-4 grid gap-5 sm:grid-cols-2">
+                        <div>
+                            <label for="company-latitude" class="mb-2 block text-sm font-medium text-slate-200">
+                                Kenglik (latitude) <span class="text-red-400" aria-hidden="true">*</span>
+                            </label>
+                            <input id="company-latitude" name="latitude" type="text" inputmode="decimal" autocomplete="off" required
+                                   placeholder="41.29950"
+                                   class="h-12 w-full rounded-2xl border border-edge bg-ink-800 px-4 text-base tabular-nums text-white transition placeholder:text-subtle focus:border-admin-400 aria-invalid:border-red-500/70">
+                            <p data-error-for="company-latitude" hidden class="mt-2 text-xs text-red-300"></p>
+                        </div>
+
+                        <div>
+                            <label for="company-longitude" class="mb-2 block text-sm font-medium text-slate-200">
+                                Uzunlik (longitude) <span class="text-red-400" aria-hidden="true">*</span>
+                            </label>
+                            <input id="company-longitude" name="longitude" type="text" inputmode="decimal" autocomplete="off" required
+                                   placeholder="69.24010"
+                                   class="h-12 w-full rounded-2xl border border-edge bg-ink-800 px-4 text-base tabular-nums text-white transition placeholder:text-subtle focus:border-admin-400 aria-invalid:border-red-500/70">
+                            <p data-error-for="company-longitude" hidden class="mt-2 text-xs text-red-300"></p>
+                        </div>
+                    </div>
+
+                    <p class="mt-2.5 text-xs leading-snug text-subtle">
+                        Xaritadan nusxa olgan juftlikni («41.29950, 69.24010») to'g'ridan-to'g'ri
+                        kenglik maydoniga qo'ysangiz, ikkalasiga bo'linadi.
+                    </p>
+                </div>
+
+                <!-- Yaratishning yon ta'siri. Bu yerda aytilmasa, admin
+                     kompaniya ochib, rahbar qaysi login bilan kirishini
+                     bilmay qoladi — CompanyResponse uni qaytarmaydi. -->
+                <div id="company-create-note" class="mt-7 rounded-2xl border border-amber-500/25 bg-amber-500/10 p-4">
+                    <div class="flex items-start gap-2.5">
+                        <iconsax-icon name="warning-2" type="bold" size="18" class="mt-px shrink-0 text-amber-400"></iconsax-icon>
+                        <div class="min-w-0 text-xs leading-relaxed text-amber-200">
+                            <p class="font-semibold">Saqlaganda yana ikkita narsa yaratiladi:</p>
+                            <ul class="mt-1.5 list-disc space-y-1 pl-4">
+                                <li>
+                                    Rahbar hisobi — login
+                                    <code id="company-username-preview"
+                                          class="rounded bg-black/30 px-1.5 py-0.5 font-semibold text-white">—</code>,
+                                    parol <code class="rounded bg-black/30 px-1.5 py-0.5 font-semibold text-white">1234</code>.
+                                    Login band bo'lsa oxiriga raqam qo'shiladi.
+                                </li>
+                                <li>Haftalik obuna — bugundan boshlab 7 kun.</li>
+                            </ul>
+                            <p id="company-username-warning" hidden class="mt-2 font-semibold text-amber-100">
+                                Nomda lotin harfi yoki raqam yo'q — login bo'sh chiqadi. Nomga lotin harflarini qo'shing.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="border-t border-line p-6 sm:px-7">
+                <p id="company-form-error" hidden role="alert"
+                   class="mb-4 flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                    <iconsax-icon name="danger" type="bold" size="18" class="mt-px shrink-0 text-red-400"></iconsax-icon>
+                    <span data-text>Xatolik</span>
+                </p>
+
+                <div class="flex flex-wrap justify-end gap-3">
+                    <button type="button" data-company-cancel
+                            class="h-12 rounded-2xl border border-edge px-5 text-base font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                        Bekor qilish
+                    </button>
+                    <button type="submit" data-company-submit
+                            class="flex h-12 items-center gap-2.5 rounded-2xl bg-gradient-to-r from-admin-700 to-admin-600 px-6 text-base font-semibold text-white shadow-lg shadow-admin-700/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60">
+                        <span data-company-submit-label>Saqlash</span>
+                    </button>
+                </div>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- ══ O'chirishni tasdiqlash ════════════════════════════════════════════
+         delete() kompaniyani ham, uning barcha xodimlarini ham faolsizlantiradi. -->
+    <dialog id="company-delete-modal" aria-labelledby="company-delete-title">
+        <div class="w-[min(92vw,28rem)] rounded-3xl border border-line bg-ink-850 p-6 text-left shadow-2xl shadow-black/60 sm:p-7">
+            <div class="flex items-start gap-3.5" data-sheet-handle>
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-red-500/10">
+                    <iconsax-icon name="danger" type="bold" size="22" class="text-red-400"></iconsax-icon>
+                </span>
+                <div class="min-w-0">
+                    <h2 id="company-delete-title" class="text-lg font-semibold text-white">Kompaniyani o'chirish</h2>
+                    <p class="mt-1.5 text-sm leading-snug text-muted">
+                        <span id="company-delete-name" class="font-medium text-white">—</span>
+                        ro'yxatdan olib tashlanadi.
+                    </p>
+                </div>
+            </div>
+
+            <p class="mt-4 flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-xs leading-snug text-red-200">
+                <iconsax-icon name="warning-2" type="bold" size="18" class="mt-px shrink-0 text-red-400"></iconsax-icon>
+                <span>
+                    Kompaniya bilan birga uning <span class="font-semibold">barcha xodimlari</span> ham
+                    faolsizlantiriladi va tizimga kira olmaydi. Buni interfeys orqali qaytarib bo'lmaydi.
+                </span>
+            </p>
+
+            <p id="company-delete-error" hidden role="alert"
+               class="mt-4 flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                <iconsax-icon name="danger" type="bold" size="18" class="mt-px shrink-0 text-red-400"></iconsax-icon>
+                <span data-text>Xatolik</span>
+            </p>
+
+            <div class="mt-7 flex flex-wrap justify-end gap-3">
+                <button type="button" data-company-delete-cancel
+                        class="h-12 rounded-2xl border border-edge px-5 text-base font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    Bekor qilish
+                </button>
+                <button type="button" data-company-delete-confirm
+                        class="flex h-12 items-center gap-2.5 rounded-2xl border border-red-500/40 bg-red-500/15 px-6 text-base font-semibold text-red-200 transition hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-60">
+                    <span data-company-delete-label>O'chirish</span>
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <script th:src="@{/js/admin/companies.js}" defer></script>
+</main>
+
+</body>
+</html>

@@ -6,6 +6,7 @@
 /* Toast and table markup are built in JS, so those classes only exist there. */
 @source "../resources/static/js/notification.js";
 @source "../resources/static/js/settings";
+@source "../resources/static/js/admin";
 @source "../resources/static/js/layout.js";
 
 /* ─────────────────────────────────────────────────────────────────────────────
@@ -34,10 +35,38 @@
   --line-soft: rgb(255 255 255 / 0.07);
 
   /* Focus. Always paired with outline-offset so it lands on the surface behind
-     the control, never on a brand fill (brand-400 on brand-600 is only 2.0:1). */
+     the control, never on a brand fill (brand-400 on brand-600 is only 2.0:1).
+     Deliberately ONE colour for the whole app, admin panel included — a focus
+     ring that changes meaning between sections is a focus ring you have to
+     re-learn. */
   --focus: #60a5fa;      /* 6.93:1 on ink-800, 7.32:1 on ink-850 */
 
   --header-h: 4.5rem;
+}
+
+/* ── Admin accent ─────────────────────────────────────────────────────────────
+   The admin panel manages companies rather than one company's own data, and it
+   is reachable only by SUPER_ADMIN. A second accent is how that elevated
+   context announces itself without a second visual language: the ink surfaces,
+   type scale, focus and press systems are all shared, and only the active nav
+   item, the primary button and the role chip change hue.
+
+   400 is the only tint used for text/icons (5.94:1 worst case); 500 is
+   non-text only (3.82:1); white sits on 600 and darker (5.70:1 and up). */
+:root {
+  --admin-300: #c4b5fd;
+  --admin-400: #a78bfa;
+  --admin-500: #8b5cf6;
+  --admin-600: #7c3aed;
+  --admin-700: #6d28d9;
+}
+
+@theme inline {
+  --color-admin-300: var(--admin-300);
+  --color-admin-400: var(--admin-400);
+  --color-admin-500: var(--admin-500);
+  --color-admin-600: var(--admin-600);
+  --color-admin-700: var(--admin-700);
 }
 
 @theme inline {

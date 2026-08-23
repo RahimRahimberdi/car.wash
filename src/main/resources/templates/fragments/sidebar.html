@@ -8,6 +8,9 @@
   Oddiy bo'lim qo'shish:
       <li th:replace="~{:: navItem('/orders', 'calendar-edit', 'Buyurtmalar')}"></li>
 
+  Ichki menyu qatori — subItem(href, icon, label):
+      <li th:replace="~{:: subItem('/settings/users', 'profile-2user', 'Xodimlar')}"></li>
+
   Ichki menyuli bo'lim qo'shish: pastdagi "Sozlamalar" blokidan nusxa oling —
   <li> ga boshqa data-submenu-group nomini bering va ichiga subItem qatorlarini yozing.
 
@@ -15,9 +18,12 @@
   ekran o'quvchi uchun ham yo'qoladi — shuning uchun har bir havolada aria-label
   bor. Mobil qurilmada panel yopiq bo'lsa /js/layout.js unga `inert` qo'yadi.
 
-  Ikonka nomi navItem ga `th:name` orqali beriladi, shuning uchun build-icons.mjs uni
-  markupdan topa olmaydi — dinamik ikonkalar shu yerda e'lon qilinadi:
+  Ikonka nomi navItem/subItem ga `th:name` orqali beriladi, shuning uchun
+  build-icons.mjs uni markupdan topa olmaydi — dinamik ikonkalar shu yerda
+  e'lon qilinadi. Ichki menyu bir pog'ona past turadi, shuning uchun uning
+  ikonkalari yengilroq: `bold` emas, `linear`.
   iconsax: category:bold, setting-2:bold
+  iconsax: profile-2user:linear, car:linear, category-2:linear, brush:linear
 -->
 <body>
 
@@ -92,9 +98,10 @@
                     <div data-submenu data-sidebar-hide class="grid">
                         <div class="overflow-hidden">
                             <ul class="mt-1.5 ml-[25px] space-y-1 border-l border-line pl-3">
-                                <li th:replace="~{:: subItem('/settings/vehicles', 'Transportlar')}"></li>
-                                <li th:replace="~{:: subItem('/settings/service-types', 'Xizmat turlari')}"></li>
-                                <li th:replace="~{:: subItem('/settings/services', 'Xizmatlar')}"></li>
+                                <li th:replace="~{:: subItem('/settings/users', 'profile-2user', 'Xodimlar')}"></li>
+                                <li th:replace="~{:: subItem('/settings/vehicles', 'car', 'Transportlar')}"></li>
+                                <li th:replace="~{:: subItem('/settings/service-types', 'category-2', 'Xizmat turlari')}"></li>
+                                <li th:replace="~{:: subItem('/settings/services', 'brush', 'Xizmatlar')}"></li>
                             </ul>
                         </div>
                     </div>
@@ -137,17 +144,21 @@
 </li>
 
 
-<!-- Ichki menyu qatori. -->
-<li th:fragment="subItem(href, label)"
+<!-- Ichki menyu qatori. Ikonka bo'limni bir qarashda ajratadi; faol qator
+     qo'shimcha ravishda chap chekkadagi nuqta bilan belgilanadi, ya'ni holat
+     faqat rang orqali berilmaydi. -->
+<li th:fragment="subItem(href, icon, label)"
     th:with="active=${currentUri != null and (currentUri == href or #strings.startsWith(currentUri, href + '/'))}">
     <a th:href="@{${href}}" th:aria-label="${label}"
        th:attr="aria-current=${active} ? 'page' : null"
-       class="flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition"
+       class="group relative flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-sm transition"
        th:classappend="${active}
             ? 'bg-white/[0.06] font-medium text-white'
             : 'text-subtle hover:bg-white/[0.03] hover:text-slate-200'">
-        <span aria-hidden="true" class="size-1.5 shrink-0 rounded-full"
-              th:classappend="${active} ? 'bg-brand-500' : 'bg-edge'"></span>
+        <span th:if="${active}" aria-hidden="true"
+              class="absolute -left-3 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-brand-500"></span>
+        <iconsax-icon th:name="${icon}" type="linear" size="18" class="shrink-0"
+                      th:classappend="${active} ? 'text-brand-400' : 'text-edge-strong group-hover:text-slate-300'"></iconsax-icon>
         <span class="truncate" th:text="${label}">Bo'lim</span>
     </a>
 </li>

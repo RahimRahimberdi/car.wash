@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="uz" xmlns:th="http://www.thymeleaf.org" th:fragment="page(title, content)">
+<!--
+  Admin layout — faqat SUPER_ADMIN uchun (SecurityConfig: /admin/** hasRole).
+
+  Kompaniya paneli (layout.html) dan ATAYLAB boshqacha:
+
+    · Yon panel yo'q. Bu yerda hozircha bitta bo'lim bor — bitta manzil uchun
+      yig'iladigan yon panel qurish navigatsiya emas, mebel. Bo'limlar
+      qo'shilsa, pastdagi <nav> ichiga bitta qator qo'shiladi.
+    · Aksent binafsha (--admin-*). Sirtlar, shrift shkalasi, fokus va bosish
+      tizimi esa umumiy — ya'ni bu boshqa mahsulot emas, boshqa kontekst.
+    · Yuqori paneldagi ADMIN belgisi qayerdaligini bir qarashda aytadi.
+
+  Sahifada ishlatish:
+
+      <!DOCTYPE html>
+      <html lang="uz" xmlns:th="http://www.thymeleaf.org"
+            th:replace="~{admin/layout :: page('Sahifa nomi', ~{::main})}">
+      <body>
+      <main id="main"> ... </main>
+      </body>
+      </html>
+
+  Bo'lim ikonkasi adminNavItem ga th:name orqali beriladi, shuning uchun
+  build-icons.mjs uni markupdan topa olmaydi:
+  iconsax: buildings-2:bold
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#06090f">
+    <title th:text="|${title} · CarWash Admin|">CarWash Admin</title>
+    <link rel="icon" type="image/svg+xml" th:href="@{/images/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+    <script th:src="@{/js/lib/motion.js}" defer></script>
+    <script th:src="@{/js/lib/ui.js}" defer></script>
+    <script th:src="@{/js/lib/api.js}" defer></script>
+    <script th:src="@{/js/iconsax.js}" defer></script>
+    <script th:src="@{/js/notification.js}" defer></script>
+</head>
+<body class="min-h-screen min-h-dvh bg-ink-950 font-sans text-white antialiased">
+
+<a href="#main"
+   class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:flex focus:h-12 focus:items-center focus:rounded-2xl focus:border focus:border-edge focus:bg-ink-800 focus:px-5 focus:text-base focus:font-medium focus:text-white">
+    Asosiy mazmunga o'tish
+</a>
+
+<!-- ══ Yuqori panel ══════════════════════════════════════════════════════════
+     Chegara chizig'i sahifa surilgandagina paydo bo'ladi (app.css #app-header). -->
+<header id="app-header" class="sticky top-0 z-30 bg-ink-950/80 backdrop-blur-xl">
+    <div class="mx-auto flex h-18 max-w-7xl items-center gap-3 px-4 sm:px-6">
+
+        <a th:href="@{/admin}" class="flex min-w-0 shrink-0 items-center gap-2.5"
+           aria-label="CarWash Admin — bosh sahifa">
+            <span class="flex size-9 shrink-0 items-center justify-center rounded-xl border border-admin-500/30 bg-admin-500/10">
+                <iconsax-icon name="security-user" type="bold" size="20" class="text-admin-400"></iconsax-icon>
+            </span>
+            <span class="hidden text-lg font-extrabold leading-none sm:block" aria-hidden="true">
+                <span class="text-white">CAR</span><span class="text-brand-500">WASH</span>
+            </span>
+            <span class="rounded-lg border border-admin-500/30 bg-admin-500/10 px-2 py-0.5 text-2xs font-semibold uppercase text-admin-300">
+                Admin
+            </span>
+        </a>
+
+        <!-- Bo'limlar. Yangi bo'lim — shu yerga bitta adminNavItem qatori. -->
+        <nav class="scroll-x -mx-1 min-w-0 flex-1 px-1" aria-label="Admin bo'limlari">
+            <ul class="flex items-center gap-1.5">
+                <li th:replace="~{:: adminNavItem('/admin/companies', 'buildings-2', 'Kompaniyalar')}"></li>
+            </ul>
+        </nav>
+
+        <div class="flex shrink-0 items-center gap-2.5">
+            <div class="hidden items-center gap-2.5 rounded-2xl border border-line bg-ink-900/60 py-1.5 pl-1.5 pr-3.5 sm:flex"
+                 th:with="displayName=${currentUser == null ? 'Foydalanuvchi' : (#strings.isEmpty(currentUser.fullName) ? currentUser.username : currentUser.fullName)}">
+                <span class="flex size-8 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-admin-600 to-admin-500 text-xs font-bold text-white"
+                      th:text="${#strings.isEmpty(displayName) ? 'A' : #strings.toUpperCase(#strings.substring(displayName, 0, 1))}">A</span>
+                <span class="block max-w-40 truncate text-sm font-medium leading-tight text-white"
+                      th:text="${displayName}">Foydalanuvchi</span>
+            </div>
+
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" aria-label="Chiqish"
+                        class="tap flex size-10 items-center justify-center rounded-xl border border-line text-muted transition hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-300">
+                    <iconsax-icon name="logout-01" type="linear" size="20"></iconsax-icon>
+                </button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<main th:replace="${content}">
+    <p>Sahifa mazmuni</p>
+</main>
+
+<div th:if="${notifyText}" data-notify hidden
+     th:data-status="${notifyStatus} ?: 'info'"
+     th:data-text="${notifyText}"></div>
+
+</body>
+</html>
+
+
+<!-- Admin bo'limi qatori. Faol holat rang bilan birga chap chekkadagi belgi
+     orqali ham beriladi. -->
+<li th:fragment="adminNavItem(href, icon, label)"
+    th:with="active=${currentUri != null and #strings.startsWith(currentUri, href)}">
+    <a th:href="@{${href}}" th:aria-label="${label}"
+       th:attr="aria-current=${active} ? 'page' : null"
+       class="group flex h-10 items-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm transition"
+       th:classappend="${active}
+            ? 'border border-admin-500/30 bg-admin-500/10 font-medium text-white'
+            : 'border border-transparent text-muted hover:bg-white/[0.04] hover:text-white'">
+        <iconsax-icon th:name="${icon}" type="bold" size="18" class="shrink-0"
+                      th:classappend="${active} ? 'text-admin-400' : 'text-edge-strong group-hover:text-slate-300'"></iconsax-icon>
+        <span th:text="${label}">Bo'lim</span>
+    </a>
+</li>
