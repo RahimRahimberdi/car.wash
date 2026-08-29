@@ -116,7 +116,7 @@ public class OrdersServiceImpl implements OrdersService {
     @Override
     public OrdersResponse cancel(Long id) {
         Company company = securityUtil.getCurrentCompany();
-        Orders order = ordersRepository.findByIdAndCompanyId(id, company.getId()).orElseThrow(() -> new RuntimeException("Order not found"));
+        Orders order = ordersRepository.findByIdAndCompanyId(id, company.getId()).orElseThrow(() -> new NotFoundException("Order not found"));
         if (order.isFinished()) {
             throw new BadRequestException("Finished order cannot be canceled");
         }
@@ -132,7 +132,7 @@ public class OrdersServiceImpl implements OrdersService {
     private BigDecimal calculatePrice(List<Service> services, Vehicle vehicle) {
         BigDecimal total = BigDecimal.ZERO;
         for (Service service : services) {
-            ServicePrice price = service.getPrices().stream().filter(p -> p.getVehicleType() == vehicle.getType()).findFirst().orElseThrow(() -> new RuntimeException("Price not found for service: " + service.getTitle()));
+            ServicePrice price = service.getPrices().stream().filter(p -> p.getVehicleType() == vehicle.getType()).findFirst().orElseThrow(() -> new NotFoundException("Price not found for service: " + service.getTitle()));
             total = total.add(price.getPrice());
         }
         return total;
