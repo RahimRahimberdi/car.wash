@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="uz" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Yon panel (sidebar).
+
+  Layoutdan chaqiriladi:  <div th:replace="~{fragments/sidebar :: sidebar}"></div>
+
+  Oddiy bo'lim qo'shish:
+      <li th:replace="~{:: navItem('/orders', 'calendar-edit', 'Buyurtmalar')}"></li>
+
+  Ichki menyu qatori — subItem(href, icon, label):
+      <li th:replace="~{:: subItem('/settings/users', 'profile-2user', 'Xodimlar')}"></li>
+
+  Ichki menyuli bo'lim qo'shish: pastdagi "Sozlamalar" blokidan nusxa oling —
+  <li> ga boshqa data-submenu-group nomini bering va ichiga subItem qatorlarini yozing.
+
+  Yig'ilgan holatda yozuvlar [data-sidebar-hide] orqali yashiriladi, ya'ni ular
+  ekran o'quvchi uchun ham yo'qoladi — shuning uchun har bir havolada aria-label
+  bor. Mobil qurilmada panel yopiq bo'lsa /js/layout.js unga `inert` qo'yadi.
+
+  Ikonka nomi navItem/subItem ga `th:name` orqali beriladi, shuning uchun
+  build-icons.mjs uni markupdan topa olmaydi — dinamik ikonkalar shu yerda
+  e'lon qilinadi. Ichki menyu bir pog'ona past turadi, shuning uchun uning
+  ikonkalari yengilroq: `bold` emas, `linear`.
+  iconsax: category:bold, setting-2:bold
+  iconsax: profile-2user:linear, car:linear, category-2:linear, brush:linear
+-->
+<body>
+
+<th:block th:fragment="sidebar">
+
+    <!-- Mobil panel ortidagi fon -->
+    <div id="sidebar-backdrop" data-sidebar-close
+         class="fixed inset-0 z-40 bg-ink-950/70 backdrop-blur-sm transition-opacity duration-250 lg:hidden"></div>
+
+    <aside id="sidebar" aria-label="Asosiy menyu"
+           class="fixed inset-y-0 left-0 z-50 flex flex-col border-r border-line-soft bg-ink-900">
+
+        <!-- ══ Logotip ═══════════════════════════════════════════════════════ -->
+        <div class="flex h-18 shrink-0 items-center gap-3 border-b border-line-soft px-4"
+             data-sidebar-center>
+            <a th:href="@{/}" aria-label="CarWash — bosh sahifa" class="flex min-w-0 items-center gap-3">
+                <span class="relative flex size-11 shrink-0 items-center justify-center rounded-2xl border border-brand-500/25 bg-brand-500/10">
+                    <span class="glow-radial absolute inset-0 rounded-2xl"></span>
+                    <iconsax-icon name="car" type="bold" size="24" class="relative text-brand-500"></iconsax-icon>
+                </span>
+                <span class="min-w-0" data-sidebar-hide aria-hidden="true">
+                    <span class="block text-xl font-extrabold leading-none">
+                        <span class="text-white">CAR</span><span class="text-brand-500">WASH</span>
+                    </span>
+                    <span class="mt-1.5 block text-2xs font-medium tracking-[0.24em] text-subtle">MANAGEMENT</span>
+                </span>
+            </a>
+
+            <!-- Mobil: yopish -->
+            <button type="button" data-sidebar-close aria-label="Menyuni yopish"
+                    class="tap ml-auto flex size-9 shrink-0 items-center justify-center rounded-xl text-muted transition hover:bg-white/[0.05] hover:text-white lg:hidden">
+                <iconsax-icon name="close-circle" type="linear" size="21"></iconsax-icon>
+            </button>
+        </div>
+
+        <!-- Desktop: yig'ish / yoyish. Yorliq va aria-expanded /js/layout.js da
+             holatga qarab yangilanadi. -->
+        <button type="button" data-sidebar-toggle aria-label="Panelni yig'ish" aria-expanded="true"
+                aria-controls="sidebar"
+                class="tap-lg absolute -right-3.5 top-15 z-10 hidden size-7 items-center justify-center rounded-full border border-edge bg-ink-800 text-muted shadow-lg shadow-black/50 transition hover:border-brand-500/50 hover:bg-ink-700 hover:text-white lg:flex">
+            <iconsax-icon id="sidebar-collapse-icon" name="arrow-left-01" type="linear" size="14"
+                          class="transition-[rotate] duration-250"></iconsax-icon>
+        </button>
+
+        <!-- ══ Menyu ═════════════════════════════════════════════════════════ -->
+        <nav class="flex-1 overflow-y-auto overflow-x-hidden px-3 py-5" aria-label="Bo'limlar">
+            <p class="mb-2.5 px-3 text-2xs font-semibold uppercase tracking-[0.18em] text-subtle"
+               data-sidebar-hide>Asosiy</p>
+
+            <ul class="space-y-1.5">
+                <li th:replace="~{:: navItem('/', 'category', 'Boshqaruv paneli')}"></li>
+
+                <!-- Sozlamalar — ichki menyuli bo'lim -->
+                <li data-submenu-group="settings"
+                    th:with="groupActive=${currentUri != null and #strings.startsWith(currentUri, '/settings')}"
+                    th:attr="data-open=${groupActive} ? 'open' : null">
+
+                    <button type="button" data-submenu-toggle data-tooltip="Sozlamalar" data-sidebar-center
+                            aria-label="Sozlamalar"
+                            th:attr="aria-expanded=${groupActive}"
+                            class="group relative flex h-12 w-full items-center gap-3.5 rounded-2xl px-3.5 transition"
+                            th:classappend="${groupActive}
+                                ? 'text-white'
+                                : 'text-muted hover:bg-white/[0.04] hover:text-white'">
+                        <iconsax-icon name="setting-2" type="bold" size="22" class="shrink-0"
+                                      th:classappend="${groupActive} ? 'text-brand-400' : 'text-subtle group-hover:text-slate-300'"></iconsax-icon>
+                        <span class="flex-1 truncate text-left text-base font-medium" data-sidebar-hide>Sozlamalar</span>
+                        <iconsax-icon name="arrow-down-01" type="linear" size="16" data-submenu-chevron data-sidebar-hide
+                                      class="shrink-0 text-subtle transition-[rotate] duration-250"></iconsax-icon>
+                    </button>
+
+                    <div data-submenu data-sidebar-hide class="grid">
+                        <div class="overflow-hidden">
+                            <ul class="mt-1.5 ml-[25px] space-y-1 border-l border-line pl-3">
+                                <li th:replace="~{:: subItem('/settings/users', 'profile-2user', 'Xodimlar')}"></li>
+                                <li th:replace="~{:: subItem('/settings/vehicles', 'car', 'Transportlar')}"></li>
+                                <li th:replace="~{:: subItem('/settings/service-types', 'category-2', 'Xizmat turlari')}"></li>
+                                <li th:replace="~{:: subItem('/settings/services', 'brush', 'Xizmatlar')}"></li>
+                            </ul>
+                        </div>
+                    </div>
+                </li>
+            </ul>
+        </nav>
+
+        <!-- ══ Chiqish ═══════════════════════════════════════════════════════ -->
+        <div class="shrink-0 border-t border-line-soft p-3">
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" data-sidebar-center data-tooltip="Chiqish" aria-label="Chiqish"
+                        class="relative flex h-12 w-full items-center gap-3.5 rounded-2xl px-3.5 text-muted transition hover:bg-red-500/10 hover:text-red-300">
+                    <iconsax-icon name="logout-01" type="linear" size="22" class="shrink-0"></iconsax-icon>
+                    <span class="text-base font-medium" data-sidebar-hide>Chiqish</span>
+                </button>
+            </form>
+        </div>
+    </aside>
+</th:block>
+
+
+<!--
+  Menyu qatori. Joriy sahifa `currentUri` model atributi orqali aniqlanadi
+  (WebModelAdvice uni har bir so'rovga qo'shib beradi).
+-->
+<li th:fragment="navItem(href, icon, label)"
+    th:with="active=${currentUri != null and (currentUri == href or (href != '/' and #strings.startsWith(currentUri, href + '/')))}">
+    <a th:href="@{${href}}" th:data-tooltip="${label}" th:aria-label="${label}" data-sidebar-center
+       th:attr="aria-current=${active} ? 'page' : null"
+       class="group relative flex h-12 items-center gap-3.5 rounded-2xl px-3.5 transition"
+       th:classappend="${active}
+            ? 'bg-gradient-to-r from-brand-600/25 via-brand-500/10 to-transparent text-white'
+            : 'text-muted hover:bg-white/[0.04] hover:text-white'">
+        <span th:if="${active}" aria-hidden="true"
+              class="absolute -left-3 top-1/2 h-7 w-1 -translate-y-1/2 rounded-r-full bg-brand-500"></span>
+        <iconsax-icon th:name="${icon}" type="bold" size="22" class="shrink-0"
+                      th:classappend="${active} ? 'text-brand-400' : 'text-subtle group-hover:text-slate-300'"></iconsax-icon>
+        <span class="truncate text-base font-medium" data-sidebar-hide th:text="${label}">Bo'lim</span>
+    </a>
+</li>
+
+
+<!-- Ichki menyu qatori. Ikonka bo'limni bir qarashda ajratadi; faol qator
+     qo'shimcha ravishda chap chekkadagi nuqta bilan belgilanadi, ya'ni holat
+     faqat rang orqali berilmaydi. -->
+<li th:fragment="subItem(href, icon, label)"
+    th:with="active=${currentUri != null and (currentUri == href or #strings.startsWith(currentUri, href + '/'))}">
+    <a th:href="@{${href}}" th:aria-label="${label}"
+       th:attr="aria-current=${active} ? 'page' : null"
+       class="group relative flex h-10 items-center gap-2.5 rounded-xl px-2.5 text-sm transition"
+       th:classappend="${active}
+            ? 'bg-white/[0.06] font-medium text-white'
+            : 'text-subtle hover:bg-white/[0.03] hover:text-slate-200'">
+        <span th:if="${active}" aria-hidden="true"
+              class="absolute -left-3 top-1/2 size-1.5 -translate-y-1/2 rounded-full bg-brand-500"></span>
+        <iconsax-icon th:name="${icon}" type="linear" size="18" class="shrink-0"
+                      th:classappend="${active} ? 'text-brand-400' : 'text-edge-strong group-hover:text-slate-300'"></iconsax-icon>
+        <span class="truncate" th:text="${label}">Bo'lim</span>
+    </a>
+</li>
+
+</body>
+</html>

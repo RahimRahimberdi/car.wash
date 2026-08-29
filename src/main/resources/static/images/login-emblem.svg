@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none" role="img" aria-label="CarWash">
+  <!--
+    One water droplet over two ripples.
+    Same language as login-logo.svg: arcs concentric on the subject
+    (here the droplet's body circle, centre 64 58), radii stepping by 12,
+    each shorter and deeper in colour as it moves outward.
+  -->
+  <defs>
+    <linearGradient id="cw-emblem-drop" gradientUnits="userSpaceOnUse"
+                    x1="64" y1="20" x2="64" y2="83">
+      <stop offset="0" stop-color="#60a5fa"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+
+  <!-- ripple: outer, r=52, 140deg..40deg -->
+  <path d="M24.17 91.43A52 52 0 0 0 103.83 91.43"
+        stroke="#3b82f6" stroke-width="1.5" stroke-linecap="round"/>
+  <!-- ripple: inner, r=40, 155deg..25deg -->
+  <path d="M27.75 74.9A40 40 0 0 0 100.25 74.9"
+        stroke="#60a5fa" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- droplet: tip at (64 20), body circle centre (64 58) r=25 -->
+  <path d="M64 20Q89 50 89 58A25 25 0 0 1 39 58Q39 50 64 20Z"
+        fill="url(#cw-emblem-drop)"/>
+
+  <!-- droplet highlight, r=16, 115deg..175deg -->
+  <path d="M57.24 72.5A16 16 0 0 1 48.06 59.39"
+        stroke="#ffffff" stroke-opacity="0.5" stroke-width="3" stroke-linecap="round"/>
+</svg>

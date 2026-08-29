@@ -1,0 +1,630 @@
+@import "tailwindcss";
+
+/* Thymeleaf templates live outside this file's folder, so point the scanner at them. */
+@source "../resources/templates";
+
+/* Toast and table markup are built in JS, so those classes only exist there. */
+@source "../resources/static/js/notification.js";
+@source "../resources/static/js/settings";
+@source "../resources/static/js/admin";
+@source "../resources/static/js/layout.js";
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Runtime-swappable tokens.
+
+   `@theme inline` makes Tailwind emit `var(--fg-muted)` in the generated
+   utilities instead of baking the hex in, which is what lets the
+   `prefers-contrast: more` block further down actually change them.
+   Every value below is measured, not eyeballed — the ratio in each comment is
+   the worst case across the five ink surfaces.
+   ───────────────────────────────────────────────────────────────────────── */
+:root {
+  /* Text. Both clear 4.5:1 on every surface, so either can carry real copy. */
+  --fg-muted: #94a3b8;   /* secondary — 6.30:1 */
+  --fg-subtle: #8892a3;  /* tertiary  — 5.15:1 */
+
+  /* Control boundaries. WCAG 1.4.11 applies here: an input has to look like an
+     input. On a near-black ground no white-alpha hairline can reach 3:1 (0.28
+     alpha tops out at 2.5), so control edges are a solid colour instead. */
+  --edge: #636e7e;       /* 3.13:1 on ink-700, the lightest surface it sits on */
+  --edge-strong: #7c8798;
+
+  /* Decorative seams — card edges, row dividers. Not component boundaries, so
+     they only have to be visible, not 3:1. */
+  --line: rgb(255 255 255 / 0.1);
+  --line-soft: rgb(255 255 255 / 0.07);
+
+  /* Focus. Always paired with outline-offset so it lands on the surface behind
+     the control, never on a brand fill (brand-400 on brand-600 is only 2.0:1).
+     Deliberately ONE colour for the whole app, admin panel included — a focus
+     ring that changes meaning between sections is a focus ring you have to
+     re-learn. */
+  --focus: #60a5fa;      /* 6.93:1 on ink-800, 7.32:1 on ink-850 */
+
+  --header-h: 4.5rem;
+}
+
+/* ── Admin accent ─────────────────────────────────────────────────────────────
+   The admin panel manages companies rather than one company's own data, and it
+   is reachable only by SUPER_ADMIN. A second accent is how that elevated
+   context announces itself without a second visual language: the ink surfaces,
+   type scale, focus and press systems are all shared, and only the active nav
+   item, the primary button and the role chip change hue.
+
+   400 is the only tint used for text/icons (5.94:1 worst case); 500 is
+   non-text only (3.82:1); white sits on 600 and darker (5.70:1 and up). */
+:root {
+  --admin-300: #c4b5fd;
+  --admin-400: #a78bfa;
+  --admin-500: #8b5cf6;
+  --admin-600: #7c3aed;
+  --admin-700: #6d28d9;
+}
+
+@theme inline {
+  --color-admin-300: var(--admin-300);
+  --color-admin-400: var(--admin-400);
+  --color-admin-500: var(--admin-500);
+  --color-admin-600: var(--admin-600);
+  --color-admin-700: var(--admin-700);
+}
+
+@theme inline {
+  --color-muted: var(--fg-muted);
+  --color-subtle: var(--fg-subtle);
+  --color-edge: var(--edge);
+  --color-edge-strong: var(--edge-strong);
+  --color-line: var(--line);
+  --color-line-soft: var(--line-soft);
+  --color-focus: var(--focus);
+}
+
+@theme {
+  /* Segoe UI on Windows is close enough to the mockup that a webfont isn't worth the request. */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Near-black neutrals of the panel, card and inputs. */
+  --color-ink-950: #06090f;
+  --color-ink-900: #0a0e15;
+  --color-ink-850: #0e131b;
+  --color-ink-800: #131924;
+  --color-ink-700: #1a212d;
+
+  --color-brand-400: #60a5fa;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+
+  /* ── Type scale ────────────────────────────────────────────────────────────
+     Tracking is size-specific: large text tightens as it grows, small uppercase
+     text opens up. Leading tightens as size grows. Sizes are rem, so the whole
+     scale moves with the reader's browser text setting. */
+  --text-2xs: 0.6875rem;                    /* 11px — the floor for UI text */
+  --text-2xs--line-height: 1.45;
+  --text-2xs--letter-spacing: 0.06em;
+  --text-xs: 0.8125rem;                     /* 13px */
+  --text-xs--line-height: 1.5;
+  --text-xs--letter-spacing: 0.005em;
+  --text-sm: 0.875rem;                      /* 14px */
+  --text-sm--line-height: 1.5;
+  --text-sm--letter-spacing: 0em;
+  --text-base: 0.9375rem;                   /* 15px — the workhorse */
+  --text-base--line-height: 1.55;
+  --text-base--letter-spacing: 0em;
+  --text-lg: 1.0625rem;                     /* 17px */
+  --text-lg--line-height: 1.45;
+  --text-lg--letter-spacing: -0.006em;
+  --text-xl: 1.1875rem;                     /* 19px */
+  --text-xl--line-height: 1.35;
+  --text-xl--letter-spacing: -0.01em;
+  --text-2xl: 1.375rem;                     /* 22px */
+  --text-2xl--line-height: 1.28;
+  --text-2xl--letter-spacing: -0.014em;
+  --text-3xl: 1.625rem;                     /* 26px */
+  --text-3xl--line-height: 1.22;
+  --text-3xl--letter-spacing: -0.018em;
+  --text-4xl: 2.125rem;                     /* 34px */
+  --text-4xl--line-height: 1.12;
+  --text-4xl--letter-spacing: -0.022em;
+  --text-5xl: 2.75rem;                      /* 44px */
+  --text-5xl--line-height: 1.06;
+  --text-5xl--letter-spacing: -0.026em;
+  --text-6xl: 3.5rem;                       /* 56px */
+  --text-6xl--line-height: 1.02;
+  --text-6xl--letter-spacing: -0.028em;
+  --text-7xl: 4.25rem;                      /* 68px */
+  --text-7xl--line-height: 1;
+  --text-7xl--letter-spacing: -0.03em;
+
+  /* ── Motion ────────────────────────────────────────────────────────────────
+     One pair of curves for the whole app. `settle` decelerates hard into rest
+     the way a critically damped spring does; `exit` is its mirror
+     (1-x2, 1-y2, 1-x1, 1-y1) so a reversible transition retraces its own path. */
+  --ease-settle: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-exit: cubic-bezier(1, 0, 0.68, 0.28);
+}
+
+@layer base {
+  /* Without this the browser paints scrollbars, select popups, spinners and
+     autofill from the light system palette on a near-black UI. */
+  :root {
+    color-scheme: dark;
+  }
+
+  /* We draw our own press state, so the platform's grey tap flash is noise. */
+  html {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The element is defined by /js/iconsax.js. It reserves its own box from the
+     `size` attribute before the icon resolves, so nothing shifts on first paint. */
+  iconsax-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  /* Chrome still overrides the field background after autofill even with
+     color-scheme set, so the inset shadow stays. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus {
+    -webkit-text-fill-color: #ffffff;
+    -webkit-box-shadow: 0 0 0 1000px var(--color-ink-800) inset;
+    caret-color: #ffffff;
+  }
+
+  /* Press feedback lives here rather than on each button so it also reaches the
+     rows, toasts and price fields that JS builds. Low specificity via :where(),
+     so a `transition` utility on the element still wins. */
+  :where(button, [role="button"], a[href], summary) {
+    transition: scale 130ms var(--ease-settle), filter 130ms var(--ease-settle);
+  }
+
+  ::selection {
+    background: color-mix(in oklab, var(--color-brand-500) 45%, transparent);
+    color: #ffffff;
+  }
+}
+
+/* ─────────────────────────────────────────────────────────────────────────────
+   Unlayered rules. Declarations outside every cascade layer beat all utilities
+   regardless of specificity, which is what these two need: focus and press must
+   not be cancellable by a stray utility on the element.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* One focus indicator for the whole app. The offset puts it on the surface
+   *behind* the control, so it works on a flat card and a brand-filled button. */
+:where(a[href], area, button, input, select, textarea, summary, [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* Respond on pointer-down. `scale` is its own property, so this composes with
+   the `translate` utilities some of these buttons already carry. The brightness
+   step is what makes it readable on 36px icon buttons, where 4% of scale is
+   about one pixel. */
+:where(button, [role="button"]):not(:disabled, [aria-disabled="true"]):active,
+:where(a[href]):active {
+  scale: 0.96;
+  filter: brightness(0.9);
+}
+
+/* ── Utilities ────────────────────────────────────────────────────────────── */
+
+@utility glow-radial {
+  background-image: radial-gradient(circle at center, rgba(59, 130, 246, 0.35) 0%, rgba(59, 130, 246, 0.08) 55%, transparent 72%);
+}
+
+/* Grows a small icon button's hit area to ~44px without changing how it looks.
+   Siblings need >=12px of gap so neighbouring pads don't overlap. */
+@utility tap {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -0.375rem;
+  }
+}
+
+@utility tap-lg {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: -0.5rem;
+  }
+}
+
+/* Horizontal scroll container that says so. /js/lib/ui.js sets data-overflow to
+   left | right | both as the container scrolls, and the mask fades whichever
+   edge still has content behind it. */
+@utility scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+
+[data-overflow="right"] {
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 3rem), transparent 100%);
+}
+
+[data-overflow="left"] {
+  mask-image: linear-gradient(to right, transparent 0, #000 3rem, #000 100%);
+}
+
+[data-overflow="both"] {
+  mask-image: linear-gradient(to right, transparent 0, #000 3rem, #000 calc(100% - 3rem), transparent 100%);
+}
+
+/* ── Header ───────────────────────────────────────────────────────────────────
+   A translucent layer with content passing underneath, so it gets a scroll edge
+   instead of a permanent 1px rule that separates nothing at the top of a page. */
+#app-header {
+  transition: box-shadow 200ms var(--ease-settle), border-color 200ms var(--ease-settle);
+  border-bottom: 1px solid transparent;
+}
+
+html[data-scrolled] #app-header {
+  border-bottom-color: var(--line-soft);
+  box-shadow: 0 8px 24px -16px rgb(0 0 0 / 0.8);
+}
+
+/* ── Sidebar ──────────────────────────────────────────────────────────────────
+   State lives on <html> and is set by /js/layout.js:
+     data-sidebar="collapsed"     desktop, icons only
+     data-sidebar-drawer="open"   mobile, panel slid in from the left
+
+   These rules sit outside every @layer on purpose: unlayered declarations beat
+   all cascade layers, so they win against the utilities on the same elements
+   (higher specificity alone would not — layer order is checked first). */
+
+#sidebar {
+  width: 17.5rem;
+  transition: width 220ms var(--ease-settle), translate 260ms var(--ease-settle);
+}
+
+/* One transition declaration, not two — a second `transition` on the same
+   element replaces the first rather than adding to it. `scale` belongs to the
+   modal recede below. */
+#app-shell {
+  transition: padding-left 220ms var(--ease-settle), scale 260ms var(--ease-settle);
+}
+
+/* While a finger is on the panel it tracks 1:1 — no transition may interfere. */
+html[data-drawer-dragging] #sidebar,
+html[data-drawer-dragging] #sidebar-backdrop {
+  transition: none !important;
+}
+
+@media (min-width: 64rem) {
+  #app-shell {
+    padding-left: 17.5rem;
+  }
+
+  html[data-sidebar="collapsed"] #sidebar {
+    width: 5rem;
+  }
+
+  html[data-sidebar="collapsed"] #app-shell {
+    padding-left: 5rem;
+  }
+
+  html[data-sidebar="collapsed"] [data-sidebar-hide] {
+    display: none;
+  }
+
+  html[data-sidebar="collapsed"] [data-sidebar-center] {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  html[data-sidebar="collapsed"] #sidebar-collapse-icon {
+    rotate: 180deg;
+  }
+}
+
+/* Collapsed items have no label, so the name shows up next to the icon instead.
+   The menu is a scroll container, which would clip an absolutely positioned
+   tooltip — so it is a single fixed element that /js/layout.js places by hand. */
+#sidebar-tooltip {
+  position: fixed;
+  z-index: 80;
+  /* visibility rather than display: it keeps a measurable box (layout.js reads
+     offsetHeight to centre it) and, unlike display, it can transition. */
+  visibility: hidden;
+  white-space: nowrap;
+  border: 1px solid var(--line);
+  border-radius: 0.625rem;
+  background: var(--color-ink-800);
+  padding: 0.375rem 0.625rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #ffffff;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  opacity: 0;
+  translate: -4px 0;
+  transition: opacity 140ms var(--ease-settle), translate 140ms var(--ease-settle),
+    visibility 140ms;
+}
+
+#sidebar-tooltip[data-visible] {
+  visibility: visible;
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 140ms var(--ease-settle), translate 140ms var(--ease-settle);
+}
+
+/* Submenu height animates through grid-template-rows so it works without a
+   measured pixel height; the inner wrapper carries the overflow: hidden. */
+[data-submenu] {
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms var(--ease-settle);
+}
+
+[data-submenu-group][data-open] [data-submenu] {
+  grid-template-rows: 1fr;
+}
+
+[data-submenu-group][data-open] [data-submenu-chevron] {
+  rotate: 180deg;
+}
+
+@media (max-width: 63.9375rem) {
+  #sidebar {
+    translate: -100% 0;
+    touch-action: pan-y;
+  }
+
+  #sidebar-backdrop {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  html[data-sidebar-drawer="open"] {
+    overflow: hidden;
+  }
+
+  html[data-sidebar-drawer="open"] #sidebar {
+    translate: 0 0;
+  }
+
+  html[data-sidebar-drawer="open"] #sidebar-backdrop {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* ── Expandable detail row ────────────────────────────────────────────────────
+   Same grid-template-rows technique as the submenu, so the price list grows out
+   of the row instead of appearing whole. */
+[data-detail-body] {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 240ms var(--ease-settle), opacity 180ms var(--ease-settle);
+  opacity: 0;
+}
+
+[data-detail-body] > * {
+  overflow: hidden;
+}
+
+tr[data-detail-for][data-open] [data-detail-body] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+/* ── Modal ────────────────────────────────────────────────────────────────────
+   Preflight zeroes out the <dialog> margin, which parks it in the top-left
+   corner; `margin: auto` is what centres a native dialog.
+
+   Enter and exit are the same transition read in two directions, so the dialog
+   retraces its own path on the way out instead of being cut. Because these are
+   transitions and not keyframes they animate from whatever value is on screen,
+   which is what makes them interruptible: dismissing mid-open reverses from
+   where the dialog actually is. `allow-discrete` on overlay/display is what
+   keeps the element in the top layer long enough for the exit to be seen.
+
+   --origin is set per-open by /js/lib/ui.js to the button that was clicked, so
+   the dialog grows out of its trigger rather than out of the middle of nowhere. */
+dialog {
+  margin: auto;
+  max-width: none;
+  max-height: none;
+  background: transparent;
+  overflow: visible;
+  transform-origin: var(--origin, 50% 50%);
+  opacity: 0;
+  scale: 0.97;
+  translate: 0 0.5rem;
+  transition:
+    opacity 200ms var(--ease-exit),
+    scale 200ms var(--ease-exit),
+    translate 200ms var(--ease-exit),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+dialog[open] {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+  transition:
+    opacity 260ms var(--ease-settle),
+    scale 260ms var(--ease-settle),
+    translate 260ms var(--ease-settle),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+
+@starting-style {
+  dialog[open] {
+    opacity: 0;
+    scale: 0.97;
+    translate: 0 0.5rem;
+  }
+}
+
+dialog::backdrop {
+  background: rgb(6 9 15 / 0.55);
+  backdrop-filter: blur(14px) saturate(120%);
+  opacity: 0;
+  transition:
+    opacity 200ms var(--ease-exit),
+    overlay 200ms allow-discrete,
+    display 200ms allow-discrete;
+}
+
+dialog[open]::backdrop {
+  opacity: 1;
+  transition:
+    opacity 260ms var(--ease-settle),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+
+@starting-style {
+  dialog[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/* A modal task pushes the page back rather than just covering it. The
+   transition for this lives on #app-shell above, alongside padding-left. */
+html[data-modal] #app-shell {
+  scale: 0.992;
+}
+
+/* While a finger is on the sheet it tracks 1:1. */
+dialog[data-dragging] {
+  transition: none !important;
+}
+
+/* On phones a dialog is a sheet: full width, anchored to the bottom edge, and
+   it leaves the way it arrived. /js/layout.js adds drag-to-dismiss on top. */
+@media (max-width: 39.9375rem) {
+  dialog {
+    margin: auto auto 0;
+    width: 100%;
+    translate: 0 1.5rem;
+    scale: 1;
+  }
+
+  dialog[open] {
+    translate: 0 0;
+  }
+
+  @starting-style {
+    dialog[open] {
+      translate: 0 1.5rem;
+    }
+  }
+
+  dialog > * {
+    width: 100% !important;
+    max-width: none !important;
+    border-bottom-left-radius: 0 !important;
+    border-bottom-right-radius: 0 !important;
+    padding-bottom: max(1.5rem, env(safe-area-inset-bottom)) !important;
+  }
+}
+
+/* ── Reduced motion ───────────────────────────────────────────────────────────
+   Not "no feedback" — a shorter, non-vestibular equivalent. Opacity changes
+   stay because they carry meaning; travel, scale and the looping skeleton
+   pulse go. */
+@media (prefers-reduced-motion: reduce) {
+  #sidebar,
+  #app-shell,
+  #sidebar-tooltip,
+  [data-submenu],
+  [data-detail-body] {
+    transition-duration: 1ms;
+  }
+
+  :where(button, [role="button"]):not(:disabled, [aria-disabled="true"]):active,
+  :where(a[href]):active {
+    scale: 1;
+    filter: brightness(0.85);
+  }
+
+  dialog,
+  dialog[open],
+  dialog::backdrop,
+  dialog[open]::backdrop {
+    transition-property: opacity, overlay, display;
+    transition-duration: 120ms;
+  }
+
+  dialog,
+  dialog[open] {
+    scale: 1;
+    translate: 0 0;
+  }
+
+  html[data-modal] #app-shell {
+    scale: 1;
+  }
+
+  .animate-pulse {
+    animation: none;
+    opacity: 0.55;
+  }
+
+  [data-submenu-chevron],
+  #sidebar-collapse-icon,
+  [data-price-chevron] {
+    transition: none;
+  }
+}
+
+/* ── Reduced transparency ─────────────────────────────────────────────────────
+   Make the material frostier rather than removing the surface. */
+@media (prefers-reduced-transparency: reduce) {
+  #app-header {
+    background-color: var(--color-ink-950);
+    backdrop-filter: none;
+  }
+
+  #sidebar-backdrop {
+    background-color: rgb(6 9 15 / 0.92);
+    backdrop-filter: none;
+  }
+
+  dialog::backdrop {
+    background: rgb(6 9 15 / 0.94);
+    backdrop-filter: none;
+  }
+
+  [data-toast] {
+    background-color: var(--color-ink-850);
+    backdrop-filter: none;
+  }
+}
+
+/* ── Increased contrast ───────────────────────────────────────────────────────
+   The @theme inline block above is what makes this work: utilities reference
+   these variables rather than baking the hex in, so redefining them here
+   actually reaches `text-muted`, `border-edge` and the rest. */
+@media (prefers-contrast: more) {
+  :root {
+    --fg-muted: #cbd5e1;
+    --fg-subtle: #b8c3d0;
+    --edge: #93a0b1;
+    --edge-strong: #b4bfcc;
+    --line: rgb(255 255 255 / 0.28);
+    --line-soft: rgb(255 255 255 / 0.22);
+    --focus: #93c5fd;
+  }
+
+  #app-header {
+    background-color: var(--color-ink-950);
+    backdrop-filter: none;
+  }
+
+  dialog::backdrop {
+    background: rgb(6 9 15 / 0.94);
+    backdrop-filter: none;
+  }
+}

@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" fill="none" role="img" aria-label="CarWash">
+  <!--
+    A car, seen from the side, standing under a wash dome with water
+    falling onto it.  Everything is built on one circle: centre (100 144)
+    - the axle line.  The dome is that circle at r=74, the three droplets
+    sit on the same circle at r=92.  The droplet is the same construction
+    used in login-emblem.svg, scaled to a body radius of 8.
+  -->
+  <defs>
+    <linearGradient id="cw-logo-body" gradientUnits="userSpaceOnUse"
+                    x1="100" y1="94" x2="100" y2="144">
+      <stop offset="0" stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+
+  <!-- falling water: three droplets, bodies r=8 at (68 58) (100 52) (132 58) -->
+  <g fill="#60a5fa">
+    <path d="M68 46Q76 55.5 76 58A8 8 0 0 1 60 58Q60 55.5 68 46Z"/>
+    <path d="M100 40Q108 49.5 108 52A8 8 0 0 1 92 52Q92 49.5 100 40Z"/>
+    <path d="M132 46Q140 55.5 140 58A8 8 0 0 1 124 58Q124 55.5 132 46Z"/>
+  </g>
+
+  <!-- wash dome: r=74, springing from the ground on both sides -->
+  <path d="M27.75 160A74 74 0 1 1 172.25 160"
+        stroke="#93c5fd" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- ground -->
+  <path d="M28 160H172" stroke="#2563eb" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- car: cabin (stroked with its own fill so the corners round off) -->
+  <path d="M64 122L76 97H124L136 122Z"
+        fill="url(#cw-logo-body)" stroke="url(#cw-logo-body)"
+        stroke-width="6" stroke-linejoin="round"/>
+  <!-- car: body -->
+  <rect x="40" y="118" width="120" height="26" rx="13" fill="url(#cw-logo-body)"/>
+  <!-- car: glass -->
+  <path d="M75 111L80 101H120L125 111Z"
+        fill="#1d4ed8" stroke="#1d4ed8" stroke-width="3" stroke-linejoin="round"/>
+  <!-- car: wheels -->
+  <circle cx="70" cy="144" r="14" fill="#1d4ed8"/>
+  <circle cx="130" cy="144" r="14" fill="#1d4ed8"/>
+  <circle cx="70" cy="144" r="5.5" fill="#60a5fa"/>
+  <circle cx="130" cy="144" r="5.5" fill="#60a5fa"/>
+</svg>

@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="uz" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout :: page('Transportlar', ~{::main})}">
+<!--
+  Transportlar — /api/vehicle CRUD interfeysi. Butun mantiq /js/settings/vehicles.js da.
+  Jadval qatorlari va nishonlar JS tomonidan chiziladi, ulardagi ikonkalar shu yerda e'lon qilinadi:
+  iconsax: edit-2:linear, trash:linear
+-->
+<body>
+
+<main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
+    <div class="mx-auto max-w-6xl space-y-6">
+
+        <!-- ══ Asboblar paneli ═══════════════════════════════════════════════
+             Tor ekranda ustun, kengida qator — o'ralib qolishiga tashlab
+             qo'yilmaydi, aks holda tugma o'z qatorida yarim kenglikda qoladi. -->
+        <section class="rounded-3xl border border-line bg-ink-850/90 p-4 shadow-2xl shadow-black/40 sm:p-5">
+            <div class="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto_auto] sm:items-center">
+
+                <div class="relative">
+                    <iconsax-icon name="search-normal" type="linear" size="20"
+                                  class="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-subtle"></iconsax-icon>
+                    <label for="vehicle-search" class="sr-only">Model bo'yicha qidirish</label>
+                    <input id="vehicle-search" type="search" autocomplete="off"
+                           placeholder="Model bo'yicha qidirish"
+                           class="h-12 w-full rounded-2xl border border-edge bg-ink-800 pl-12 pr-4 text-base text-white transition placeholder:text-subtle focus:border-brand-500">
+                </div>
+
+                <select id="vehicle-type-filter" aria-label="Transport turi bo'yicha saralash" disabled
+                        class="h-12 w-full rounded-2xl border border-edge bg-ink-800 px-4 text-base text-white transition focus:border-brand-500 disabled:cursor-not-allowed disabled:opacity-60 sm:w-44">
+                    <option value="">Yuklanmoqda...</option>
+                </select>
+
+                <button type="button" data-vehicle-create
+                        class="flex h-12 w-full items-center justify-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-600 px-5 text-base font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:brightness-110 sm:w-auto">
+                    <iconsax-icon name="add" type="linear" size="22"></iconsax-icon>
+                    Yangi transport
+                </button>
+            </div>
+        </section>
+
+        <!-- ══ Jadval ════════════════════════════════════════════════════════ -->
+        <section class="overflow-hidden rounded-3xl border border-line bg-ink-850/90 shadow-2xl shadow-black/40">
+
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
+                <h2 class="text-lg font-semibold text-white">Transportlar ro'yxati</h2>
+                <span id="vehicle-count" role="status" aria-live="polite"
+                      class="rounded-lg border border-line bg-ink-800 px-2.5 py-1 text-xs tabular-nums text-muted">—</span>
+            </div>
+
+            <!-- Yuklanmoqda — jadvalning o'z shaklida, shunda kelgan ma'lumot
+                 joyiga tushadi, qaytadan joylashmaydi. -->
+            <div id="vehicle-loading" class="px-5 py-4" aria-hidden="true">
+                <div class="flex items-center gap-4 border-b border-line py-3">
+                    <div class="h-2.5 w-6 animate-pulse rounded bg-white/[0.06]"></div>
+                    <div class="h-2.5 w-24 animate-pulse rounded bg-white/[0.06]"></div>
+                    <div class="h-2.5 w-16 animate-pulse rounded bg-white/[0.06]"></div>
+                </div>
+                <div class="flex items-center gap-4 py-4">
+                    <div class="h-3 w-6 animate-pulse rounded bg-white/[0.05]"></div>
+                    <div class="h-3.5 flex-1 animate-pulse rounded bg-white/[0.05]"></div>
+                    <div class="h-6 w-20 animate-pulse rounded-lg bg-white/[0.05]"></div>
+                    <div class="size-9 animate-pulse rounded-xl bg-white/[0.05]"></div>
+                </div>
+                <div class="flex items-center gap-4 py-4">
+                    <div class="h-3 w-6 animate-pulse rounded bg-white/[0.04]"></div>
+                    <div class="h-3.5 flex-1 animate-pulse rounded bg-white/[0.04]"></div>
+                    <div class="h-6 w-20 animate-pulse rounded-lg bg-white/[0.04]"></div>
+                    <div class="size-9 animate-pulse rounded-xl bg-white/[0.04]"></div>
+                </div>
+                <div class="flex items-center gap-4 py-4">
+                    <div class="h-3 w-6 animate-pulse rounded bg-white/[0.03]"></div>
+                    <div class="h-3.5 flex-1 animate-pulse rounded bg-white/[0.03]"></div>
+                    <div class="h-6 w-20 animate-pulse rounded-lg bg-white/[0.03]"></div>
+                    <div class="size-9 animate-pulse rounded-xl bg-white/[0.03]"></div>
+                </div>
+            </div>
+
+            <!-- Jadval. data-overflow-watch — chetdan chiqib ketgan ustunlar
+                 borligini ko'rsatuvchi niqob (app.css). -->
+            <div id="vehicle-table" hidden class="scroll-x" data-overflow-watch>
+                <table class="w-full min-w-140 text-left">
+                    <thead>
+                    <tr class="border-b border-line text-2xs uppercase tracking-[0.12em] text-subtle">
+                        <th scope="col" class="w-16 px-5 py-3.5 font-semibold">#</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Model</th>
+                        <th scope="col" class="px-5 py-3.5 font-semibold">Turi</th>
+                        <th scope="col" class="px-5 py-3.5 text-right font-semibold">Amallar</th>
+                    </tr>
+                    </thead>
+                    <tbody id="vehicle-rows" class="divide-y divide-line-soft"></tbody>
+                </table>
+            </div>
+
+            <!-- Bo'sh: ro'yxatda hech narsa yo'q -->
+            <div id="vehicle-empty" hidden class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-line bg-ink-800">
+                    <iconsax-icon name="car" type="bold" size="30" class="text-subtle"></iconsax-icon>
+                </span>
+                <p class="mt-4 text-base font-medium text-white">Hozircha transport qo'shilmagan</p>
+                <p class="mt-1.5 max-w-sm text-sm text-muted">
+                    Birinchi transport modelini qo'shing — u buyurtma va narx ro'yxatlarida ishlatiladi.
+                </p>
+                <button type="button" data-vehicle-create
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-edge px-5 text-sm font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    <iconsax-icon name="add" type="linear" size="20"></iconsax-icon>
+                    Yangi transport
+                </button>
+            </div>
+
+            <!-- Natija yo'q: ro'yxat bor, lekin saralash hech nimani topmadi.
+                 Bu yerda kerak bo'lgan amal — yangi yozuv emas, saralashni
+                 tozalash. -->
+            <div id="vehicle-no-results" hidden class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-line bg-ink-800">
+                    <iconsax-icon name="search-normal" type="linear" size="28" class="text-subtle"></iconsax-icon>
+                </span>
+                <p class="mt-4 text-base font-medium text-white">Natija topilmadi</p>
+                <p id="vehicle-no-results-text" class="mt-1.5 max-w-sm text-sm text-muted">
+                    Qidiruvga mos transport yo'q.
+                </p>
+                <button type="button" data-vehicle-clear-filters
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-edge px-5 text-sm font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    <iconsax-icon name="close-circle" type="linear" size="20"></iconsax-icon>
+                    Saralashni tozalash
+                </button>
+            </div>
+
+            <!-- Xatolik -->
+            <div id="vehicle-error" hidden role="alert" class="flex flex-col items-center px-5 py-14 text-center">
+                <span class="flex size-16 items-center justify-center rounded-2xl border border-red-500/25 bg-red-500/10">
+                    <iconsax-icon name="danger" type="bold" size="30" class="text-red-400"></iconsax-icon>
+                </span>
+                <p id="vehicle-error-title" class="mt-4 text-base font-medium text-white">Ro'yxatni yuklab bo'lmadi</p>
+                <p id="vehicle-error-text" class="mt-1.5 max-w-sm text-sm text-muted">Server bilan aloqa yo'q.</p>
+                <button type="button" data-vehicle-reload
+                        class="mt-6 flex h-11 items-center gap-2.5 rounded-2xl border border-edge px-5 text-sm font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    <iconsax-icon name="refresh-arrow-01" type="linear" size="20"></iconsax-icon>
+                    Qayta urinish
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <!-- ══ Qo'shish / tahrirlash oynasi ══════════════════════════════════════ -->
+    <dialog id="vehicle-modal" aria-labelledby="vehicle-modal-title">
+        <form id="vehicle-form" novalidate
+              class="w-[min(92vw,29rem)] rounded-3xl border border-line bg-ink-850 p-6 text-left shadow-2xl shadow-black/60 sm:p-7">
+
+            <div class="flex items-start gap-3.5" data-sheet-handle>
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-brand-500/10">
+                    <iconsax-icon name="car" type="bold" size="22" class="text-brand-400"></iconsax-icon>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <h2 id="vehicle-modal-title" class="text-lg font-semibold text-white">Yangi transport</h2>
+                    <p id="vehicle-modal-text" class="mt-1 text-sm text-muted">Model nomi va turini kiriting</p>
+                </div>
+                <button type="button" data-vehicle-cancel aria-label="Yopish"
+                        class="tap -mr-1 -mt-1 flex size-9 shrink-0 items-center justify-center rounded-xl text-subtle transition hover:bg-white/[0.06] hover:text-white">
+                    <iconsax-icon name="close-circle" type="linear" size="21"></iconsax-icon>
+                </button>
+            </div>
+
+            <div class="mt-6 space-y-5">
+                <div>
+                    <label for="vehicle-model" class="mb-2 block text-base font-medium text-slate-200">
+                        Model <span class="text-red-400" aria-hidden="true">*</span>
+                    </label>
+                    <input id="vehicle-model" name="model" type="text" autocomplete="off" maxlength="120" required
+                           placeholder="Masalan: Cobalt"
+                           class="h-13 w-full rounded-2xl border border-edge bg-ink-800 px-4 text-base text-white transition placeholder:text-subtle focus:border-brand-500 aria-invalid:border-red-500/70">
+                    <p data-error-for="vehicle-model" hidden class="mt-2 flex items-start gap-1.5 text-xs text-red-300"></p>
+                </div>
+
+                <div>
+                    <label for="vehicle-type" class="mb-2 block text-base font-medium text-slate-200">
+                        Turi <span class="text-red-400" aria-hidden="true">*</span>
+                    </label>
+                    <select id="vehicle-type" name="type" required
+                            class="h-13 w-full rounded-2xl border border-edge bg-ink-800 px-4 text-base text-white transition focus:border-brand-500 aria-invalid:border-red-500/70">
+                    </select>
+                    <p data-error-for="vehicle-type" hidden class="mt-2 flex items-start gap-1.5 text-xs text-red-300"></p>
+                </div>
+            </div>
+
+            <!-- Maydonga tegishli bo'lmagan (asosan serverdan kelgan) xatolar.
+                 Modal top-layer'da chiziladi, ya'ni toast uning ortida qoladi. -->
+            <p id="vehicle-form-error" hidden role="alert"
+               class="mt-5 flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                <iconsax-icon name="danger" type="bold" size="18" class="mt-px shrink-0 text-red-400"></iconsax-icon>
+                <span data-text>Xatolik</span>
+            </p>
+
+            <div class="mt-7 flex flex-wrap justify-end gap-3">
+                <button type="button" data-vehicle-cancel
+                        class="h-12 rounded-2xl border border-edge px-5 text-base font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    Bekor qilish
+                </button>
+                <button type="submit" data-vehicle-submit
+                        class="flex h-12 items-center gap-2.5 rounded-2xl bg-gradient-to-r from-brand-700 to-brand-600 px-6 text-base font-semibold text-white shadow-lg shadow-brand-600/25 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60">
+                    <span data-vehicle-submit-label>Saqlash</span>
+                </button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- ══ O'chirishni tasdiqlash ════════════════════════════════════════════ -->
+    <dialog id="vehicle-delete-modal" aria-labelledby="vehicle-delete-title">
+        <div class="w-[min(92vw,26rem)] rounded-3xl border border-line bg-ink-850 p-6 text-left shadow-2xl shadow-black/60 sm:p-7">
+            <div class="flex items-start gap-3.5" data-sheet-handle>
+                <span class="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-red-500/10">
+                    <iconsax-icon name="danger" type="bold" size="22" class="text-red-400"></iconsax-icon>
+                </span>
+                <div class="min-w-0">
+                    <h2 id="vehicle-delete-title" class="text-lg font-semibold text-white">Transportni o'chirish</h2>
+                    <p class="mt-1.5 text-sm leading-snug text-muted">
+                        <span id="vehicle-delete-name" class="font-medium text-white">—</span>
+                        ro'yxatdan olib tashlanadi. Bu amalni interfeys orqali ortga qaytarib bo'lmaydi.
+                    </p>
+                </div>
+            </div>
+
+            <p id="vehicle-delete-error" hidden role="alert"
+               class="mt-5 flex items-start gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 px-4 py-3 text-sm text-red-200">
+                <iconsax-icon name="danger" type="bold" size="18" class="mt-px shrink-0 text-red-400"></iconsax-icon>
+                <span data-text>Xatolik</span>
+            </p>
+
+            <div class="mt-7 flex flex-wrap justify-end gap-3">
+                <button type="button" data-vehicle-delete-cancel
+                        class="h-12 rounded-2xl border border-edge px-5 text-base font-medium text-white transition hover:border-edge-strong hover:bg-white/[0.05]">
+                    Bekor qilish
+                </button>
+                <button type="button" data-vehicle-delete-confirm
+                        class="flex h-12 items-center gap-2.5 rounded-2xl border border-red-500/40 bg-red-500/15 px-6 text-base font-semibold text-red-200 transition hover:bg-red-500/25 disabled:cursor-not-allowed disabled:opacity-60">
+                    <span data-vehicle-delete-label>O'chirish</span>
+                </button>
+            </div>
+        </div>
+    </dialog>
+
+    <script th:src="@{/js/settings/vehicles.js}" defer></script>
+</main>
+
+</body>
+</html>
