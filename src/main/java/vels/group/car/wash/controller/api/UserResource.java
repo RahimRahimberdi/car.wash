@@ -5,6 +5,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 import vels.group.car.wash.model.dto.response.SuccessResponse;
+import vels.group.car.wash.model.dto.user.EmployeePaymentStats;
 import vels.group.car.wash.model.dto.user.UserRequest;
 import vels.group.car.wash.service.interfaces.UserService;
 
@@ -14,6 +15,11 @@ import vels.group.car.wash.service.interfaces.UserService;
 public class UserResource {
 
     private final UserService userService;
+
+    @GetMapping("/payment/stats")
+    public ResponseEntity<SuccessResponse<EmployeePaymentStats>> getPaymentStats() {
+        return ResponseEntity.ok(SuccessResponse.of("Success", userService.getPaymentStats()));
+    }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<SuccessResponse<?>> save(@ModelAttribute UserRequest request) {
