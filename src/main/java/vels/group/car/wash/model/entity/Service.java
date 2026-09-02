@@ -25,6 +25,7 @@ public class Service {
     @JoinColumn(name = "service_type_id", nullable = false)
     ServiceType serviceType;
 
+    @Builder.Default
     @OneToMany(mappedBy = "service", cascade = CascadeType.ALL, orphanRemoval = true)
     List<ServicePrice> prices = new ArrayList<>();
 
