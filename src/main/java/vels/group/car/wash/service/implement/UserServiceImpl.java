@@ -9,22 +9,26 @@ import org.springframework.web.multipart.MultipartFile;
 import vels.group.car.wash.exception.BadRequestException;
 import vels.group.car.wash.exception.ConflictException;
 import vels.group.car.wash.exception.NotFoundException;
+import vels.group.car.wash.model.dto.user.EmployeePaymentData;
+import vels.group.car.wash.model.dto.user.EmployeePaymentStats;
 import vels.group.car.wash.model.dto.user.UserRequest;
 import vels.group.car.wash.model.dto.user.UserResponse;
 import vels.group.car.wash.model.entity.Company;
+import vels.group.car.wash.model.entity.Orders;
 import vels.group.car.wash.model.entity.Users;
 import vels.group.car.wash.model.enums.Roles;
+import vels.group.car.wash.repository.OrdersRepository;
 import vels.group.car.wash.repository.UsersRepository;
 import vels.group.car.wash.service.interfaces.UserService;
 import vels.group.car.wash.util.SecurityUtil;
 
 import java.io.IOException;
+import java.math.BigDecimal;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @Transactional
@@ -34,12 +38,43 @@ public class UserServiceImpl implements UserService {
     private final UsersRepository usersRepository;
     private final PasswordEncoder passwordEncoder;
     private final SecurityUtil securityUtil;
+    private final OrdersRepository ordersRepository;
 
     @Value("${users.avatar.path}")
     private String avatarPath;
 
     @Value("${users.avatar.local.path}")
     private String avatarLocalPath;
+
+    @Transactional(readOnly = true)
+    @Override
+    public EmployeePaymentStats getPaymentStats() {
+        Company company = securityUtil.getCurrentCompany();
+        List<Orders> orders = ordersRepository.findAllByCompanyIdAndCanceledFalseAndFinishedTrue(company.getId());
+
+        Map<Long, EmployeePaymentData> employeeMap = new LinkedHashMap<>();
+        for (Orders order : orders) {
+            Users user = order.getUser();
+            if (user == null) {
+                continue;
+            }
+
+            Long userId = user.getId();
+            EmployeePaymentData employee = employeeMap.computeIfAbsent(userId, id -> EmployeePaymentData.builder().id(userId).fullName(user.getFullName()).totalRevenue(BigDecimal.ZERO).share(BigDecimal.ZERO).totalDebt(BigDecimal.ZERO).build());
+            BigDecimal discountPrice = order.getDiscountPrice() != null ? order.getDiscountPrice() : BigDecimal.ZERO;
+            BigDecimal workerShare = order.getWorkerShare() != null ? order.getWorkerShare() : BigDecimal.ZERO;
+            BigDecimal debt = discountPrice.subtract(workerShare);
+            employee.setTotalRevenue(employee.getTotalRevenue().add(discountPrice));
+            employee.setShare(employee.getShare().add(workerShare));
+            employee.setTotalDebt(employee.getTotalDebt().add(debt));
+        }
+
+        List<EmployeePaymentData> employees = new ArrayList<>(employeeMap.values());
+        BigDecimal totalDebt = employees.stream().map(EmployeePaymentData::getTotalDebt).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+        long employeesWithDebt = employees.stream().filter(employee -> employee.getTotalDebt() != null).filter(employee -> employee.getTotalDebt().compareTo(BigDecimal.ZERO) > 0).count();
+        long employeesWithoutDebt = employees.stream().filter(employee -> employee.getTotalDebt() == null || employee.getTotalDebt().compareTo(BigDecimal.ZERO) <= 0).count();
+        return EmployeePaymentStats.builder().employeesCount(employees.size()).employeesNoDebt(BigDecimal.valueOf(employeesWithoutDebt)).employeesDebt(BigDecimal.valueOf(employeesWithDebt)).totalDebt(totalDebt).employees(employees).build();
+    }
 
     @Override
     public UserResponse save(UserRequest request) {

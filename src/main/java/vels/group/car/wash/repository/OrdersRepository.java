@@ -54,5 +54,5 @@ public interface OrdersRepository extends JpaRepository<Orders, Long> {
             """)
     List<Orders> findAllByCompanyIdAndStatus(@Param("companyId") Long companyId, @Param("finished") boolean finished, @Param("canceled") boolean canceled);
 
-    boolean existsByIdAndCompanyId(Long id, Long companyId);
+    List<Orders> findAllByCompanyIdAndCanceledFalseAndFinishedTrue(Long companyId);
 }

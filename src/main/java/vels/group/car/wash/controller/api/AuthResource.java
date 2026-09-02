@@ -1,5 +1,6 @@
 package vels.group.car.wash.controller.api;
 
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -30,6 +31,7 @@ public class AuthResource {
     private final JwtService jwtService;
     private final UsersRepository usersRepository;
 
+    @Transactional
     @PostMapping("/login")
     public ResponseEntity<SuccessResponse<LoginResponse>> login(@RequestBody LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
@@ -38,9 +40,10 @@ public class AuthResource {
         if (user.getFcmToken() == null || user.getImei() == null) {
             user.setFcmToken(request.getFcmToken());
             user.setImei(request.getImei());
-            usersRepository.save(user);
         }
-        LoginResponse response = LoginResponse.builder().accessToken(jwtService.generateAccessToken(user)).refreshToken(jwtService.generateRefreshToken(user)).fullName(user.getFullName()).company(user.getCompany() != null ? user.getCompany().getTitle() : null).username(user.getUsername()).phoneNumber(user.getPhoneNumber()).role(user.getRole()).build();
+
+        String companyTitle = user.getCompany() != null ? user.getCompany().getTitle() : null;
+        LoginResponse response = LoginResponse.builder().accessToken(jwtService.generateAccessToken(user)).refreshToken(jwtService.generateRefreshToken(user)).fullName(user.getFullName()).company(companyTitle).username(user.getUsername()).phoneNumber(user.getPhoneNumber()).role(user.getRole()).build();
         return ResponseEntity.ok(SuccessResponse.<LoginResponse>builder().message("Login success").data(response).build());
     }
 
