@@ -21,10 +21,15 @@ public class WebController {
      */
     @GetMapping("/")
     public String dashboard(Authentication authentication) {
-        if (isSuperAdmin(authentication)) {
+        if (isSuperAdmin(authentication)) { 
             return "redirect:/admin";
         }
         return "main/dashboard";
+    }
+
+    @GetMapping("/employees")
+    public String employees() {
+        return "main/employees";
     }
 
     /** Sozlamalar yon menyudagi guruh — o'zi sahifa emas, birinchi bo'limga o'tkazadi. */
@@ -52,6 +57,7 @@ public class WebController {
     public String services() {
         return "main/settings/services";
     }
+
 
     /* ── Admin panel ────────────────────────────────────────────────────────
        Kirish huquqi SecurityConfig da: /admin/** -> hasRole("SUPER_ADMIN"). */
