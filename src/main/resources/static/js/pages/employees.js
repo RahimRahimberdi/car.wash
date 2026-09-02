@@ -7,6 +7,59 @@ document.addEventListener("DOMContentLoaded", () => {
     document.getElementById('searchInput').addEventListener('input', (e) => {
         applyFilters();
     });
+
+    // Karta bosilgandagi haqiqiy (press) animatsiyasi
+    document.addEventListener('pointerdown', (e) => {
+        const card = e.target.closest('[id^="card-"]');
+        if (!card) return;
+        
+        let startVal = 1;
+        let startVel = 0;
+        
+        if (card.scaleSpring) {
+            startVal = card.scaleSpring.value;
+            startVel = card.scaleSpring.velocity;
+            card.scaleSpring.stop();
+        }
+        
+        if (card.releaseFn) {
+            window.removeEventListener('pointerup', card.releaseFn);
+            window.removeEventListener('pointercancel', card.releaseFn);
+        }
+        
+        card.scaleSpring = window.Fluid.spring({
+            from: startVal,
+            velocity: startVel,
+            damping: 1, // pastga bosganda sakramasin, silliq tushsin
+            response: 0.15,
+            onUpdate: v => { card.style.transform = `scale(${v})`; }
+        });
+        card.scaleSpring.to(0.95);
+        
+        const release = () => {
+            let curVal = card.scaleSpring ? card.scaleSpring.value : 0.95;
+            let curVel = card.scaleSpring ? card.scaleSpring.velocity : 0;
+            if (card.scaleSpring) card.scaleSpring.stop();
+            
+            card.scaleSpring = window.Fluid.spring({
+                from: curVal,
+                velocity: curVel,
+                damping: 0.5,
+                response: 0.35,
+                onUpdate: v => { card.style.transform = `scale(${v})`; },
+                onRest: () => { card.style.removeProperty('transform'); }
+            });
+            card.scaleSpring.to(1);
+            
+            window.removeEventListener('pointerup', release);
+            window.removeEventListener('pointercancel', release);
+            card.releaseFn = null;
+        };
+        
+        card.releaseFn = release;
+        window.addEventListener('pointerup', release);
+        window.addEventListener('pointercancel', release);
+    });
 });
 
 async function getData() {
@@ -32,15 +85,15 @@ function filterCards(type) {
     for (let i = 0; i <= 3; i++) {
         const card = document.getElementById(`card-${i}`);
         if (card) {
-            card.classList.remove('border-blue-500', 'bg-[#131a24]');
-            card.classList.add('border-[var(--line)]');
+            card.classList.remove('border-blue-500', 'bg-blue-500/5');
+            card.classList.add('border-[var(--line)]', 'bg-[#0e131b]/90');
         }
     }
     
     const selectedCard = document.getElementById(`card-${type}`);
     if (selectedCard) {
-        selectedCard.classList.remove('border-[var(--line)]');
-        selectedCard.classList.add('border-blue-500', 'bg-[#131a24]');
+        selectedCard.classList.remove('border-[var(--line)]', 'bg-[#0e131b]/90');
+        selectedCard.classList.add('border-blue-500', 'bg-blue-500/5');
     }
     
     applyFilters();
@@ -152,6 +205,27 @@ function renderTable(data) {
             </td>
         </tr>`;
     });
+    
+    if (window.Fluid && window.Fluid.spring && tbody.children.length > 0) {
+        const wrapper = tbody.closest('.overflow-x-auto');
+        if (wrapper) wrapper.style.overflowY = 'hidden';
+        
+        let enterSpring = window.Fluid.spring({
+            from: 15,
+            damping: 0.9,
+            response: 0.35,
+            onUpdate: v => {
+                tbody.style.transform = `translateY(${v}px)`;
+                tbody.style.opacity = `${1 - (v / 15)}`;
+            },
+            onRest: () => {
+                tbody.style.removeProperty('transform');
+                tbody.style.removeProperty('opacity');
+                if (wrapper) wrapper.style.removeProperty('overflow-y');
+            }
+        });
+        enterSpring.to(0);
+    }
 }
 
 function payDebt(id) {
