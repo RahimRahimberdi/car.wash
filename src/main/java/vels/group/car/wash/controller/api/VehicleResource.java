@@ -21,12 +21,12 @@ public class VehicleResource {
     private final VehicleService vehicleService;
 
     @PostMapping("/save")
-    public ResponseEntity<SuccessResponse<Vehicle>> save(@RequestBody VehicleRequest request) {
+    public ResponseEntity<SuccessResponse<VehicleResponse>> save(@RequestBody VehicleRequest request) {
         return ResponseEntity.ok(SuccessResponse.of("Saved successfully", vehicleService.save(request)));
     }
 
     @PutMapping("/update/{id}")
-    public ResponseEntity<SuccessResponse<Vehicle>> update(@PathVariable Long id, @RequestBody VehicleRequest request) {
+    public ResponseEntity<SuccessResponse<VehicleResponse>> update(@PathVariable Long id, @RequestBody VehicleRequest request) {
         return ResponseEntity.ok(SuccessResponse.of("Updated successfully", vehicleService.update(id, request)));
     }
 

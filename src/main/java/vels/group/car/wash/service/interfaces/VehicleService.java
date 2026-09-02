@@ -10,9 +10,9 @@ import java.util.List;
 
 public interface VehicleService {
 
-    Vehicle save(VehicleRequest request);
+    VehicleResponse save(VehicleRequest request);
 
-    Vehicle update(Long id, VehicleRequest request);
+    VehicleResponse update(Long id, VehicleRequest request);
 
     void delete(Long id);
 

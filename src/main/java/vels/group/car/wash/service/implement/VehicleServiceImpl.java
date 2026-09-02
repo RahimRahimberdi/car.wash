@@ -27,7 +27,7 @@ public class VehicleServiceImpl implements VehicleService {
     private final SecurityUtil securityUtil;
 
     @Override
-    public Vehicle save(VehicleRequest request) {
+    public VehicleResponse save(VehicleRequest request) {
         if (request.getModel() == null) {
             throw new BadRequestException("Model is required");
         }
@@ -41,11 +41,11 @@ public class VehicleServiceImpl implements VehicleService {
         }
 
         Vehicle vehicle = Vehicle.builder().model(request.getModel()).type(request.getType()).company(company).build();
-        return vehicleRepository.save(vehicle);
+        return toDTO(vehicleRepository.save(vehicle));
     }
 
     @Override
-    public Vehicle update(Long id, VehicleRequest request) {
+    public VehicleResponse update(Long id, VehicleRequest request) {
         if (request.getModel() == null) {
             throw new BadRequestException("Model is required");
         }
@@ -61,7 +61,7 @@ public class VehicleServiceImpl implements VehicleService {
 
         vehicle.setModel(request.getModel());
         vehicle.setType(request.getType());
-        return vehicleRepository.save(vehicle);
+        return toDTO(vehicleRepository.save(vehicle));
     }
 
     @Override
