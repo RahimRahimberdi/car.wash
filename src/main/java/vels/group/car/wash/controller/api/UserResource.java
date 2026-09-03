@@ -32,7 +32,7 @@ public class UserResource {
 
     @PostMapping("/pay/{employeePaymentId}")
     public ResponseEntity<SuccessResponse<PaymentHistoryData>> pay(@PathVariable Long employeePaymentId, @RequestParam BigDecimal amount) {
-        return ResponseEntity.ok(SuccessResponse.of("Success", userService.pay(employeePaymentId, amount)));
+        return ResponseEntity.ok(SuccessResponse.of("Payed successfully", userService.pay(employeePaymentId, amount)));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
