@@ -22,7 +22,7 @@
   build-icons.mjs uni markupdan topa olmaydi — dinamik ikonkalar shu yerda
   e'lon qilinadi. Ichki menyu bir pog'ona past turadi, shuning uchun uning
   ikonkalari yengilroq: `bold` emas, `linear`.
-  iconsax: category:bold, setting-2:bold
+  iconsax: category:bold, setting-2:bold, profile-2user:bold
   iconsax: profile-2user:linear, car:linear, category-2:linear, brush:linear
 -->
 <body>
@@ -75,6 +75,7 @@
 
             <ul class="space-y-1.5">
                 <li th:replace="~{:: navItem('/', 'category', 'Boshqaruv paneli')}"></li>
+                <li th:replace="~{:: navItem('/employees', 'profile-2user', 'Xodimlar')}"></li>
 
                 <!-- Sozlamalar — ichki menyuli bo'lim -->
                 <li data-submenu-group="settings"
