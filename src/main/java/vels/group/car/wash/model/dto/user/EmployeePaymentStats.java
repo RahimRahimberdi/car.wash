@@ -13,8 +13,8 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class EmployeePaymentStats {
     Integer employeesCount;
-    BigDecimal employeesNoDebt;
-    BigDecimal employeesDebt;
+    Integer employeesNoDebt;
+    Integer employeesDebt;
     BigDecimal totalDebt;
     List<EmployeePaymentData> employees;
 }

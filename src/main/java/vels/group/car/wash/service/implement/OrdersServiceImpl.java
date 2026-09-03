@@ -11,16 +11,14 @@ import vels.group.car.wash.model.dto.service.OrderServices;
 import vels.group.car.wash.model.entity.*;
 import vels.group.car.wash.model.enums.DiscountType;
 import vels.group.car.wash.model.enums.VehicleType;
-import vels.group.car.wash.repository.DiscountsRepository;
-import vels.group.car.wash.repository.OrdersRepository;
-import vels.group.car.wash.repository.ServiceRepository;
-import vels.group.car.wash.repository.VehicleRepository;
+import vels.group.car.wash.repository.*;
 import vels.group.car.wash.service.interfaces.OrdersService;
 import vels.group.car.wash.util.SecurityUtil;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
 
@@ -34,6 +32,7 @@ public class OrdersServiceImpl implements OrdersService {
     private final ServiceRepository serviceRepository;
     private final SecurityUtil securityUtil;
     private final DiscountsRepository discountsRepository;
+    private final EmployeePaymentRepository employeePaymentRepository;
 
     @Override
     @Transactional
@@ -97,8 +96,10 @@ public class OrdersServiceImpl implements OrdersService {
     }
 
     @Override
+    @Transactional
     public OrdersResponse finish(Long id) {
         Company company = securityUtil.getCurrentCompany();
+
         Orders order = ordersRepository.findByIdAndCompanyId(id, company.getId()).orElseThrow(() -> new NotFoundException("Order not found"));
         if (order.isCanceled()) {
             throw new BadRequestException("Canceled order cannot be finished");
@@ -109,8 +110,22 @@ public class OrdersServiceImpl implements OrdersService {
         }
 
         order.setFinished(true);
-        order.setFinishedAt(java.time.LocalDateTime.now());
+        order.setFinishedAt(LocalDateTime.now());
+        createEmployeePayment(order);
         return toResponse(ordersRepository.save(order));
+    }
+
+    private void createEmployeePayment(Orders order) {
+        Users user = order.getUser();
+        if (user == null) {
+            return;
+        }
+
+        BigDecimal totalRevenue = order.getDiscountPrice();
+        BigDecimal employeeShare = order.getWorkerShare();
+        BigDecimal debt = totalRevenue.subtract(employeeShare);
+        EmployeePayment employeePayment = EmployeePayment.builder().user(user).totalRevue(totalRevenue).employeeShare(employeeShare).debt(debt).paid(false).build();
+        employeePaymentRepository.save(employeePayment);
     }
 
     @Override

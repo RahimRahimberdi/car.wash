@@ -4,10 +4,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import vels.group.car.wash.model.dto.payment.PaymentHistoryData;
 import vels.group.car.wash.model.dto.response.SuccessResponse;
 import vels.group.car.wash.model.dto.user.EmployeePaymentStats;
 import vels.group.car.wash.model.dto.user.UserRequest;
 import vels.group.car.wash.service.interfaces.UserService;
+
+import java.math.BigDecimal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/user")
@@ -19,6 +23,16 @@ public class UserResource {
     @GetMapping("/payment/stats")
     public ResponseEntity<SuccessResponse<EmployeePaymentStats>> getPaymentStats() {
         return ResponseEntity.ok(SuccessResponse.of("Success", userService.getPaymentStats()));
+    }
+
+    @GetMapping("/{employeePaymentId}/history")
+    public ResponseEntity<SuccessResponse<List<PaymentHistoryData>>> getPaymentHistory(@PathVariable Long employeePaymentId) {
+        return ResponseEntity.ok(SuccessResponse.of("Success", userService.getPaymentHistory(employeePaymentId)));
+    }
+
+    @PostMapping("/pay/{employeePaymentId}")
+    public ResponseEntity<SuccessResponse<PaymentHistoryData>> pay(@PathVariable Long employeePaymentId, @RequestParam BigDecimal amount) {
+        return ResponseEntity.ok(SuccessResponse.of("Success", userService.pay(employeePaymentId, amount)));
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
