@@ -3,8 +3,7 @@ package vels.group.car.wash.controller.api;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import vels.group.car.wash.model.dto.orders.OrderRequest;
-import vels.group.car.wash.model.dto.orders.OrdersResponse;
+import vels.group.car.wash.model.dto.orders.*;
 import vels.group.car.wash.model.dto.response.SuccessResponse;
 import vels.group.car.wash.service.interfaces.OrdersService;
 
@@ -16,6 +15,18 @@ import java.util.List;
 public class OrdersResource {
 
     private final OrdersService ordersService;
+
+    // TODO Dashboard uchun api (start, end & condition bo'yicha filter bilan)
+    @PostMapping("/dashboard")
+    public ResponseEntity<SuccessResponse<OrdersDashboardStats>> getDashboardInfo(@RequestBody OrdersDashboardFilterRequest request) {
+        return ResponseEntity.ok(SuccessResponse.of("Success", null));
+    }
+
+    // TODO Dashboard diagrammasi uchun api (isMonthly & condition bo'yicha filter)
+    @GetMapping("/diagram")
+    public ResponseEntity<SuccessResponse<OrderDashboardProgress>> getDashboardStats(@RequestBody OrdersDashboardFilterRequest request) {
+        return ResponseEntity.ok(SuccessResponse.of("Success", null));
+    }
 
     @PostMapping
     public ResponseEntity<SuccessResponse<OrdersResponse>> save(@RequestBody OrderRequest request) {
