@@ -12,6 +12,7 @@ import java.math.BigDecimal;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class EmployeePaymentData {
     Long id;
+    Long employeePaymentId;
     String fullName;
     BigDecimal totalRevenue;
     BigDecimal share;

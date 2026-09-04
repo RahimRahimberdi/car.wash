@@ -239,6 +239,35 @@
 
 
     </div>
+    
+    <!-- PAYMENT HISTORY MODAL -->
+    <div id="historyModal" class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div id="historyModalContent" class="w-full max-w-lg rounded-xl border border-[var(--line)] bg-[#0e131b] shadow-2xl transform scale-95 transition-transform duration-300">
+            <div class="flex items-center justify-between border-b border-[var(--line)] p-4">
+                <h3 class="text-lg font-medium text-white">To'lovlar tarixi</h3>
+                <button onclick="closeHistoryModal()" class="text-slate-400 hover:text-white transition-colors">
+                    <iconsax-icon name="close-circle" type="linear" size="24"></iconsax-icon>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto max-h-[60vh]">
+                <table class="w-full text-left text-sm">
+                    <thead class="text-xs uppercase text-slate-500 border-b border-[var(--line)]">
+                        <tr>
+                            <th class="py-2 font-medium">Sana</th>
+                            <th class="py-2 font-medium text-right">Summa</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTbody" class="divide-y divide-[var(--line)] text-slate-300">
+                        <!-- History rows will go here -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="border-t border-[var(--line)] p-4 flex justify-end">
+                <button onclick="closeHistoryModal()" class="rounded-lg bg-[#1a222f] px-4 py-2 text-sm font-medium text-white transition hover:bg-[#232d3d]">Yopish</button>
+            </div>
+        </div>
+    </div>
+    
     <script th:src="@{/js/pages/employees.js}" defer></script>
 </main>
 

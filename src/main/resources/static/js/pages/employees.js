@@ -171,14 +171,21 @@ function renderTable(data) {
                  <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Qarzi yo'q
                </span>`;
 
-        const actionHtml = hasDebt
-            ? `<div class="flex items-center rounded-lg border border-[var(--line)] bg-[#090d13]">
-                 <input type="number" placeholder="Summa" class="h-9 w-24 bg-transparent px-3 text-xs text-white outline-none placeholder:text-slate-600" />
-                 <button onclick="payDebt(${row.id})" class="flex h-9 items-center gap-1.5 border-l border-[var(--line)] px-3 text-xs font-medium text-emerald-400 transition hover:bg-emerald-500/10">
-                     <iconsax-icon name="tick-circle" type="linear" size="16"></iconsax-icon> To'landi
-                 </button>
-               </div>`
-            : ``;
+        let actionHtml = ``;
+        if (row.employeePaymentId) {
+            actionHtml += `<button onclick="openHistoryModal(${row.employeePaymentId})" class="flex h-9 items-center justify-center gap-1.5 rounded-lg bg-blue-500/10 px-3 text-xs font-medium text-blue-400 transition hover:bg-blue-500/20" title="Tarix">
+                <iconsax-icon name="refresh-arrow-01" type="linear" size="16"></iconsax-icon> Tarix
+            </button>`;
+            
+            if (hasDebt) {
+                actionHtml += `<div class="flex items-center rounded-lg border border-[var(--line)] bg-[#090d13]">
+                     <input type="number" value="${row.totalDebt || 0}" id="amount${row.employeePaymentId}" placeholder="Summa" class="h-9 w-24 bg-transparent px-3 text-xs text-white outline-none placeholder:text-slate-600" />
+                     <button onclick="payDebt(${row.employeePaymentId})" class="flex h-9 items-center gap-1.5 border-l border-[var(--line)] px-3 text-xs font-medium text-emerald-400 transition hover:bg-emerald-500/10">
+                         <iconsax-icon name="tick-circle" type="bold" size="16"></iconsax-icon> To'lash
+                     </button>
+                   </div>`;
+            }
+        }
 
         tbody.innerHTML += `
         <tr class="transition hover:bg-white/[0.02]">
@@ -228,6 +235,77 @@ function renderTable(data) {
     }
 }
 
-function payDebt(id) {
-    notify('info', "Bu funksiya tez orada qo'shiladi");
+async function payDebt(id) {
+    const amount = document.getElementById(`amount${id}`).value
+    try{
+        const res = await fetch(`/api/user/pay/${id}?amount=${amount}`,{
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            }
+        })
+        if(!res.ok){
+            throw new Error(`Error ${res.statusText}`)
+        }
+        const data = await res.json();
+        getData()
+        console.log(data)
+        notify('success',"Mu'vofaqiyatli saqlandi")
+    }catch (e) {
+        notify('error',"To'lash da xatolik yuz berdi")
+        console.error("Error : ",e)
+    }
+}
+
+async function openHistoryModal(id) {
+    const modal = document.getElementById('historyModal');
+    const content = document.getElementById('historyModalContent');
+    const tbody = document.getElementById('historyTbody');
+    
+    tbody.innerHTML = `<tr><td colspan="2" class="py-4 text-center text-sm text-slate-500">Yuklanmoqda...</td></tr>`;
+    
+    modal.classList.remove('opacity-0', 'pointer-events-none');
+    modal.classList.add('opacity-100', 'pointer-events-auto');
+    content.classList.remove('scale-95');
+    content.classList.add('scale-100');
+    
+    try {
+        const res = await fetch(`/api/user/${id}/history`);
+        if (!res.ok) throw new Error(res.statusText);
+        
+        const data = await res.json();
+        const historyList = data.data || [];
+        
+        tbody.innerHTML = '';
+        if (historyList.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="2" class="py-4 text-center text-sm text-slate-500">Tarix mavjud emas</td></tr>`;
+            return;
+        }
+        
+        historyList.forEach(item => {
+            const date = new Date(item.paymentAt).toLocaleString('uz-UZ', { 
+                year: 'numeric', month: '2-digit', day: '2-digit', 
+                hour: '2-digit', minute: '2-digit' 
+            });
+            tbody.innerHTML += `
+                <tr>
+                    <td class="py-3">${date}</td>
+                    <td class="py-3 text-right font-medium text-emerald-400">${(item.amount || 0).toLocaleString()} so'm</td>
+                </tr>
+            `;
+        });
+    } catch (e) {
+        tbody.innerHTML = `<tr><td colspan="2" class="py-4 text-center text-sm text-red-400">Xatolik yuz berdi</td></tr>`;
+        console.error(e);
+    }
+}
+
+function closeHistoryModal() {
+    const modal = document.getElementById('historyModal');
+    const content = document.getElementById('historyModalContent');
+    
+    modal.classList.remove('opacity-100', 'pointer-events-auto');
+    modal.classList.add('opacity-0', 'pointer-events-none');
+    content.classList.remove('scale-100');
+    content.classList.add('scale-95');
 }
