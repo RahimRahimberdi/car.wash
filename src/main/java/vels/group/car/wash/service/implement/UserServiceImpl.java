@@ -77,12 +77,7 @@ public class UserServiceImpl implements UserService {
                 continue;
             }
 
-            if (payment.getDebt() != null && payment.getDebt().compareTo(BigDecimal.ZERO) > 0) {
-                data.setEmployeePaymentId(payment.getId());
-            } else if (data.getEmployeePaymentId() == null) {
-                data.setEmployeePaymentId(payment.getId());
-            }
-
+            data.setEmployeePaymentId(payment.getId());
             data.setTotalRevenue(data.getTotalRevenue().add(defaultValue(payment.getTotalRevue())));
             data.setShare(data.getShare().add(defaultValue(payment.getEmployeeShare())));
             data.setTotalDebt(data.getTotalDebt().add(defaultValue(payment.getDebt())));
