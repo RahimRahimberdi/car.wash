@@ -5,7 +5,9 @@ import org.springframework.transaction.annotation.Transactional;
 import vels.group.car.wash.exception.BadRequestException;
 import vels.group.car.wash.exception.ConflictException;
 import vels.group.car.wash.exception.NotFoundException;
+import vels.group.car.wash.model.dto.orders.OrderDashboardProgress;
 import vels.group.car.wash.model.dto.orders.OrderRequest;
+import vels.group.car.wash.model.dto.orders.OrdersDashboardFilterRequest;
 import vels.group.car.wash.model.dto.orders.OrdersResponse;
 import vels.group.car.wash.model.dto.service.OrderServices;
 import vels.group.car.wash.model.entity.*;
@@ -19,8 +21,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.util.Comparator;
-import java.util.List;
+import java.time.LocalTime;
+import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @org.springframework.stereotype.Service
 @RequiredArgsConstructor
@@ -262,5 +268,171 @@ public class OrdersServiceImpl implements OrdersService {
 
     private BigDecimal getServicePrice(Service service, VehicleType vehicleType) {
         return service.getPrices().stream().filter(price -> price.getVehicleType() == vehicleType).map(ServicePrice::getPrice).findFirst().orElseThrow(() -> new NotFoundException("Price not found for service: " + service.getTitle()));
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public List<OrderDashboardProgress> getDashboardDiagram(OrdersDashboardFilterRequest request) {
+        Company company = securityUtil.getCurrentCompany();
+
+        Integer year = request.getYear();
+        Integer month = request.getMonth();
+        Integer condition = request.getCondition();
+
+        validateRequest(year, month, condition, request.getIsMonthly());
+
+        boolean isMonthly = Boolean.TRUE.equals(request.getIsMonthly());
+
+        if (isMonthly) {
+            YearMonth yearMonth = YearMonth.of(year, month);
+            LocalDateTime start = yearMonth.atDay(1).atStartOfDay();
+            LocalDateTime end = yearMonth.atEndOfMonth().atTime(LocalTime.MAX);
+            List<Orders> orders = ordersRepository.findDashboardOrders(company.getId(), start, end);
+            Map<Long, EmployeePayment> employeePaymentMap = getEmployeePaymentMap(orders, condition);
+            return getDailyDashboardProgress(orders, employeePaymentMap, yearMonth, condition);
+        }
+
+        LocalDateTime start = LocalDate.of(year, 1, 1).atStartOfDay();
+        LocalDateTime end = LocalDate.of(year, 12, 31).atTime(LocalTime.MAX);
+
+        List<Orders> orders = ordersRepository.findDashboardOrders(company.getId(), start, end);
+        Map<Long, EmployeePayment> employeePaymentMap = getEmployeePaymentMap(orders, condition);
+        return getMonthlyDashboardProgress(orders, employeePaymentMap, condition);
+    }
+
+    private void validateRequest(Integer year, Integer month, Integer condition, Boolean isMonthly) {
+        if (year == null) {
+            throw new IllegalArgumentException("Year is required");
+        }
+
+        if (year < 2000 || year > 2100) {
+            throw new IllegalArgumentException("Invalid year");
+        }
+
+        if (condition == null) {
+            throw new IllegalArgumentException("Condition is required");
+        }
+
+        if (condition < 0 || condition > 4) {
+            throw new IllegalArgumentException("Condition must be between 0 and 4");
+        }
+
+        if (Boolean.TRUE.equals(isMonthly)) {
+            if (month == null) {
+                throw new IllegalArgumentException("Month is required when isMonthly=true");
+            }
+
+            if (month < 1 || month > 12) {
+                throw new IllegalArgumentException("Month must be between 1 and 12");
+            }
+        }
+    }
+
+    private Map<Long, EmployeePayment> getEmployeePaymentMap(List<Orders> orders, Integer condition) {
+        if (condition != 2 && condition != 3) {
+            return Collections.emptyMap();
+        }
+
+        Set<Long> userIds = orders.stream().map(Orders::getUser).filter(Objects::nonNull).map(Users::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (userIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        List<EmployeePayment> payments = employeePaymentRepository.findAllByUserIdIn(userIds);
+        return payments.stream().collect(Collectors.toMap(payment -> payment.getUser().getId(), Function.identity(), (first, second) -> first));
+    }
+
+    private List<OrderDashboardProgress> getDailyDashboardProgress(List<Orders> orders, Map<Long, EmployeePayment> employeePaymentMap, YearMonth yearMonth, Integer condition) {
+        Map<LocalDate, BigDecimal> result = new TreeMap<>();
+        for (Orders order : orders) {
+            if (order.getCreatedAt() == null) {
+                continue;
+            }
+
+            LocalDate date = order.getCreatedAt().toLocalDate();
+            BigDecimal value = calculateOrderValue(order, employeePaymentMap, condition);
+            result.merge(date, value, BigDecimal::add);
+        }
+
+        List<OrderDashboardProgress> response = new ArrayList<>();
+
+        LocalDate current = yearMonth.atDay(1);
+        LocalDate end = yearMonth.atEndOfMonth();
+
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("dd-MM");
+
+        while (!current.isAfter(end)) {
+            BigDecimal value = result.getOrDefault(current, BigDecimal.ZERO);
+            response.add(OrderDashboardProgress.builder().key(current.format(formatter)).value(value).build());
+            current = current.plusDays(1);
+        }
+
+        return response;
+    }
+
+    private List<OrderDashboardProgress> getMonthlyDashboardProgress(List<Orders> orders, Map<Long, EmployeePayment> employeePaymentMap, Integer condition) {
+        Map<Integer, BigDecimal> result = new TreeMap<>();
+        for (Orders order : orders) {
+            if (order.getCreatedAt() == null) {
+                continue;
+            }
+
+            int month = order.getCreatedAt().getMonthValue();
+            BigDecimal value = calculateOrderValue(order, employeePaymentMap, condition);
+            result.merge(month, value, BigDecimal::add);
+        }
+
+        List<OrderDashboardProgress> response = new ArrayList<>();
+        for (int month = 1; month <= 12; month++) {
+            BigDecimal value = result.getOrDefault(month, BigDecimal.ZERO);
+            response.add(OrderDashboardProgress.builder().key(getUzbekMonthName(month)).value(value).build());
+        }
+        return response;
+    }
+
+    private BigDecimal calculateOrderValue(Orders order, Map<Long, EmployeePayment> employeePaymentMap, Integer condition) {
+        if (condition == 4) {
+            return BigDecimal.ONE;
+        }
+
+        BigDecimal discountPrice = order.getDiscountPrice() != null ? order.getDiscountPrice() : BigDecimal.ZERO;
+        BigDecimal workerShare = order.getWorkerShare() != null ? order.getWorkerShare() : BigDecimal.ZERO;
+        BigDecimal debt = BigDecimal.ZERO;
+        if (condition == 2 || condition == 3) {
+            Users user = order.getUser();
+            if (user != null && user.getId() != null) {
+                EmployeePayment employeePayment = employeePaymentMap.get(user.getId());
+                if (employeePayment != null && employeePayment.getDebt() != null) {
+                    debt = employeePayment.getDebt();
+                }
+            }
+        }
+
+        return switch (condition) {
+            case 0 -> discountPrice;
+            case 1 -> workerShare;
+            case 2 -> debt;
+            case 3 -> discountPrice.subtract(debt);
+            case 4 -> BigDecimal.ONE;
+            default -> BigDecimal.ZERO;
+        };
+    }
+
+    private String getUzbekMonthName(int month) {
+        return switch (month) {
+            case 1 -> "Yanvar";
+            case 2 -> "Fevral";
+            case 3 -> "Mart";
+            case 4 -> "Aprel";
+            case 5 -> "May";
+            case 6 -> "Iyun";
+            case 7 -> "Iyul";
+            case 8 -> "Avgust";
+            case 9 -> "Sentabr";
+            case 10 -> "Oktabr";
+            case 11 -> "Noyabr";
+            case 12 -> "Dekabr";
+            default -> "";
+        };
     }
 }

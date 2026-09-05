@@ -19,8 +19,6 @@ public class OrdersDashboardStats {
     Integer debtWorkers;
     BigDecimal profit;
     Integer totalOrders;
-    Integer canceledOrders;
-    Integer finishedOrders;
     List<OrderDashboardProgress> workersProgress;
     Page<OrdersResponse> orders;
 }

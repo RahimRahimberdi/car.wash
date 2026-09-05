@@ -18,14 +18,13 @@ public class OrdersResource {
 
     // TODO Dashboard uchun api (start, end & condition bo'yicha filter bilan)
     @PostMapping("/dashboard")
-    public ResponseEntity<SuccessResponse<OrdersDashboardStats>> getDashboardInfo(@RequestBody OrdersDashboardFilterRequest request) {
+    public ResponseEntity<SuccessResponse<OrdersDashboardStats>> getDashboardStats(@RequestBody OrdersDashboardFilterRequest request) {
         return ResponseEntity.ok(SuccessResponse.of("Success", null));
     }
 
-    // TODO Dashboard diagrammasi uchun api (isMonthly & condition bo'yicha filter)
-    @GetMapping("/diagram")
-    public ResponseEntity<SuccessResponse<OrderDashboardProgress>> getDashboardStats(@RequestBody OrdersDashboardFilterRequest request) {
-        return ResponseEntity.ok(SuccessResponse.of("Success", null));
+    @PostMapping("/diagram")
+    public ResponseEntity<SuccessResponse<List<OrderDashboardProgress>>> getDashboardDiagram(@RequestBody OrdersDashboardFilterRequest request) {
+        return ResponseEntity.ok(SuccessResponse.of("Success", ordersService.getDashboardDiagram(request)));
     }
 
     @PostMapping
