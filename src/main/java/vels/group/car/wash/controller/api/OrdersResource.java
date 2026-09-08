@@ -16,10 +16,9 @@ public class OrdersResource {
 
     private final OrdersService ordersService;
 
-    // TODO Dashboard uchun api (start, end & condition bo'yicha filter bilan)
     @PostMapping("/dashboard")
     public ResponseEntity<SuccessResponse<OrdersDashboardStats>> getDashboardStats(@RequestBody OrdersDashboardFilterRequest request) {
-        return ResponseEntity.ok(SuccessResponse.of("Success", null));
+        return ResponseEntity.ok(SuccessResponse.of("Success", ordersService.getDashboardStats(request)));
     }
 
     @PostMapping("/diagram")

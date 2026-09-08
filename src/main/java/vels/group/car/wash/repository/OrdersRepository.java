@@ -56,15 +56,17 @@ public interface OrdersRepository extends JpaRepository<Orders, Long> {
     List<Orders> findAllByCompanyIdAndStatus(@Param("companyId") Long companyId, @Param("finished") boolean finished, @Param("canceled") boolean canceled);
 
     @Query("""
-                SELECT o
-                FROM Orders o
-                JOIN FETCH o.user u
-                WHERE o.company.id = :companyId
-                  AND o.createdAt >= :start
-                  AND o.createdAt <= :end
-                  AND o.finished = true
-                  AND o.canceled = false
-                ORDER BY o.createdAt
+            SELECT DISTINCT o
+            FROM Orders o
+            JOIN FETCH o.user u
+            LEFT JOIN FETCH o.vehicle
+            LEFT JOIN FETCH o.services
+            WHERE o.company.id = :companyId
+              AND o.createdAt >= :start
+              AND o.createdAt <= :end
+              AND o.finished = true
+              AND o.canceled = false
+            ORDER BY o.createdAt DESC
             """)
     List<Orders> findDashboardOrders(@Param("companyId") Long companyId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 }

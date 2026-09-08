@@ -24,6 +24,4 @@ public class OrdersResponse {
     BigDecimal workerShare;
     LocalDateTime createdAt;
     LocalDateTime finishedAt;
-    boolean finished;
-    boolean canceled;
 }

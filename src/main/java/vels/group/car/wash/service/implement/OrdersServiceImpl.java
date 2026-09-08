@@ -1,14 +1,14 @@
 package vels.group.car.wash.service.implement;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
 import org.springframework.transaction.annotation.Transactional;
 import vels.group.car.wash.exception.BadRequestException;
 import vels.group.car.wash.exception.ConflictException;
 import vels.group.car.wash.exception.NotFoundException;
-import vels.group.car.wash.model.dto.orders.OrderDashboardProgress;
-import vels.group.car.wash.model.dto.orders.OrderRequest;
-import vels.group.car.wash.model.dto.orders.OrdersDashboardFilterRequest;
-import vels.group.car.wash.model.dto.orders.OrdersResponse;
+import vels.group.car.wash.model.dto.orders.*;
 import vels.group.car.wash.model.dto.service.OrderServices;
 import vels.group.car.wash.model.entity.*;
 import vels.group.car.wash.model.enums.DiscountType;
@@ -161,7 +161,7 @@ public class OrdersServiceImpl implements OrdersService {
 
     private OrdersResponse toResponse(Orders order) {
         List<OrderServices> services = order.getServices().stream().map(service -> OrderServices.builder().id(service.getId()).title(service.getTitle()).build()).toList();
-        return OrdersResponse.builder().id(order.getId()).vehicleNumber(order.getVehicleNumber()).vehicleId(order.getVehicle().getId()).vehicle(order.getVehicle().getModel()).services(services).realPrice(order.getRealPrice()).discountPrice(order.getDiscountPrice()).workerShare(order.getWorkerShare()).createdAt(order.getCreatedAt()).finishedAt(order.getFinishedAt()).finished(order.isFinished()).canceled(order.isCanceled()).build();
+        return OrdersResponse.builder().id(order.getId()).vehicleNumber(order.getVehicleNumber()).vehicleId(order.getVehicle().getId()).vehicle(order.getVehicle().getModel()).services(services).realPrice(order.getRealPrice()).discountPrice(order.getDiscountPrice()).workerShare(order.getWorkerShare()).createdAt(order.getCreatedAt()).finishedAt(order.getFinishedAt()).build();
     }
 
     private BigDecimal calculateWorkerShare(BigDecimal finalPrice, Integer sharePercent) {
@@ -269,6 +269,7 @@ public class OrdersServiceImpl implements OrdersService {
     private BigDecimal getServicePrice(Service service, VehicleType vehicleType) {
         return service.getPrices().stream().filter(price -> price.getVehicleType() == vehicleType).map(ServicePrice::getPrice).findFirst().orElseThrow(() -> new NotFoundException("Price not found for service: " + service.getTitle()));
     }
+
 
     @Transactional(readOnly = true)
     @Override
@@ -434,5 +435,141 @@ public class OrdersServiceImpl implements OrdersService {
             case 12 -> "Dekabr";
             default -> "";
         };
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public OrdersDashboardStats getDashboardStats(OrdersDashboardFilterRequest request) {
+        validateDashboardStatsRequest(request);
+        Company company = securityUtil.getCurrentCompany();
+        Integer condition = request.getCondition();
+
+        List<Orders> orders = ordersRepository.findDashboardOrders(company.getId(), request.getStart(), request.getEnd());
+
+        Map<Long, EmployeePayment> employeePaymentMap = getEmployeePaymentMap(orders);
+
+        BigDecimal totalAmount = BigDecimal.ZERO;
+        BigDecimal workersShare = BigDecimal.ZERO;
+
+        for (Orders order : orders) {
+            totalAmount = totalAmount.add(defaultValue(order.getDiscountPrice()));
+            workersShare = workersShare.add(defaultValue(order.getWorkerShare()));
+        }
+
+        BigDecimal workersDebt = calculateWorkersDebt(employeePaymentMap);
+        int debtWorkers = calculateDebtWorkers(employeePaymentMap);
+        BigDecimal profit = totalAmount.subtract(workersDebt);
+
+        List<OrderDashboardProgress> workersProgress = buildWorkersProgress(orders, employeePaymentMap, condition);
+
+        Page<OrdersResponse> ordersPage = buildOrdersPage(orders, request);
+        return OrdersDashboardStats.builder().totalAmount(totalAmount).workersShare(workersShare).workersDebt(workersDebt).debtWorkers(debtWorkers).profit(profit).totalOrders(orders.size()).workersProgress(workersProgress).orders(ordersPage).build();
+    }
+
+    private void validateDashboardStatsRequest(OrdersDashboardFilterRequest request) {
+        if (request == null) {
+            throw new IllegalArgumentException("Request is required");
+        }
+
+        Integer condition = request.getCondition();
+        if (condition == null) {
+            throw new IllegalArgumentException("Condition is required");
+        }
+
+        if (condition < 0 || condition > 4) {
+            throw new IllegalArgumentException("Condition must be between 0 and 4");
+        }
+
+        LocalDateTime start = request.getStart();
+        LocalDateTime end = request.getEnd();
+
+        if (start != null && end != null && start.isAfter(end)) {
+            throw new IllegalArgumentException("Start date must be before end date");
+        }
+    }
+
+    private Map<Long, EmployeePayment> getEmployeePaymentMap(List<Orders> orders) {
+        Set<Long> userIds = orders.stream().map(Orders::getUser).filter(Objects::nonNull).map(Users::getId).filter(Objects::nonNull).collect(Collectors.toSet());
+        if (userIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        List<EmployeePayment> payments = employeePaymentRepository.findAllByUserIdIn(userIds);
+        return payments.stream().filter(payment -> payment.getUser() != null).filter(payment -> payment.getUser().getId() != null).collect(Collectors.toMap(payment -> payment.getUser().getId(), Function.identity(), (first, second) -> first));
+    }
+
+    private BigDecimal calculateWorkerProgressValue(Orders order, EmployeePayment employeePayment, Integer condition) {
+        BigDecimal discountPrice = defaultValue(order.getDiscountPrice());
+        BigDecimal workerShare = defaultValue(order.getWorkerShare());
+        BigDecimal debt = employeePayment != null ? defaultValue(employeePayment.getDebt()) : BigDecimal.ZERO;
+
+        return switch (condition) {
+            case 0 -> discountPrice;
+            case 1 -> workerShare;
+            case 2 -> debt;
+            case 3 -> discountPrice.subtract(debt);
+            case 4 -> BigDecimal.ONE;
+            default -> BigDecimal.ZERO;
+        };
+    }
+
+    private BigDecimal calculateWorkersDebt(Map<Long, EmployeePayment> employeePaymentMap) {
+        return employeePaymentMap.values().stream().map(EmployeePayment::getDebt).filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add);
+    }
+
+    private int calculateDebtWorkers(Map<Long, EmployeePayment> employeePaymentMap) {
+        return (int) employeePaymentMap.values().stream().filter(payment -> defaultValue(payment.getDebt()).compareTo(BigDecimal.ZERO) > 0).count();
+    }
+
+    private List<OrderDashboardProgress> buildWorkersProgress(List<Orders> orders, Map<Long, EmployeePayment> employeePaymentMap, Integer condition) {
+        Map<Long, BigDecimal> progressMap = new LinkedHashMap<>();
+        Map<Long, String> namesMap = new LinkedHashMap<>();
+        for (Orders order : orders) {
+            Users user = order.getUser();
+            if (user == null || user.getId() == null) {
+                continue;
+            }
+
+            Long userId = user.getId();
+            namesMap.putIfAbsent(userId, user.getFullName());
+
+            BigDecimal value;
+            if (condition == 2) {
+                continue;
+            }
+
+            value = switch (condition) {
+                case 0 -> defaultValue(order.getDiscountPrice());
+                case 1 -> defaultValue(order.getWorkerShare());
+                case 3 -> defaultValue(order.getDiscountPrice()).subtract(defaultValue(order.getWorkerShare()));
+                case 4 -> BigDecimal.ONE;
+                default -> BigDecimal.ZERO;
+            };
+
+            progressMap.merge(userId, value, BigDecimal::add);
+        }
+
+        if (condition == 2) {
+            for (Map.Entry<Long, EmployeePayment> entry : employeePaymentMap.entrySet()) {
+                BigDecimal debt = defaultValue(entry.getValue().getDebt());
+                progressMap.put(entry.getKey(), debt);
+            }
+        }
+
+        return progressMap.entrySet().stream().map(entry -> OrderDashboardProgress.builder().key(namesMap.get(entry.getKey())).value(entry.getValue()).build()).toList();
+    }
+
+    private BigDecimal defaultValue(BigDecimal value) {
+        return value != null ? value : BigDecimal.ZERO;
+    }
+
+    private Page<OrdersResponse> buildOrdersPage(List<Orders> orders, OrdersDashboardFilterRequest request) {
+        List<OrdersResponse> content = orders.stream().map(this::mapToOrdersResponse).toList();
+        return new PageImpl<>(content, Pageable.unpaged(), content.size());
+    }
+
+    private OrdersResponse mapToOrdersResponse(Orders order) {
+        List<OrderServices> services = order.getServices() == null ? Collections.emptyList() : order.getServices().stream().map(service -> OrderServices.builder().id(service.getId()).title(service.getTitle()).build()).toList();
+        return OrdersResponse.builder().id(order.getId()).vehicleNumber(order.getVehicleNumber()).vehicleId(order.getVehicle() != null ? order.getVehicle().getId() : null).vehicle(order.getVehicle() != null ? order.getVehicle().getModel() : null).services(services).realPrice(order.getRealPrice()).discountPrice(order.getDiscountPrice()).workerShare(order.getWorkerShare()).createdAt(order.getCreatedAt()).finishedAt(order.getFinishedAt()).build();
     }
 }

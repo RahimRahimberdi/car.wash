@@ -6,6 +6,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.experimental.FieldDefaults;
 
+import java.time.LocalDateTime;
+
 @Getter
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,4 +17,6 @@ public class OrdersDashboardFilterRequest {
     Integer month; // if month is null filter by year
     Integer condition; // 0 jami, 1 ishchi ulushi, 2 qarz xodim, 3 foyda, 4 order
     Boolean isMonthly; // true = kunlar, false = oylar
+    LocalDateTime start;
+    LocalDateTime end;
 }
