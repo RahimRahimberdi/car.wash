@@ -23,7 +23,9 @@
     "tailwindcss": "^4.3.3"
   },
   "dependencies": {
-    "iconsax": "^0.1.1"
+    "chart.js": "^4.5.1",
+    "iconsax": "^0.1.1",
+    "xlsx": "^0.18.5"
   },
   "private": true
 }
