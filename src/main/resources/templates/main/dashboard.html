@@ -4,111 +4,308 @@
 <body>
 
 <main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8">
-    <div class="mx-auto max-w-6xl space-y-6">
+    <div class="mx-auto max-w-7xl space-y-6">
 
-        <!-- ══ Salomlashuv ═══════════════════════════════════════════════════ -->
-        <section class="relative overflow-hidden rounded-3xl border border-line bg-ink-850/90 p-6 shadow-2xl shadow-black/40 sm:p-8">
-            <div class="glow-radial pointer-events-none absolute -right-24 -top-24 size-72 rounded-full" aria-hidden="true"></div>
+        <!-- ══ 1. TOP STATISTIC CARDS (5 ta KPI kartochkasi) ══════════════════════ -->
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5">
 
-            <div class="relative flex flex-wrap items-center gap-5">
-                <span class="flex size-14 shrink-0 items-center justify-center rounded-2xl border border-brand-500/25 bg-brand-500/10">
-                    <iconsax-icon name="car" type="bold" size="30" class="text-brand-500"></iconsax-icon>
-                </span>
-                <div class="min-w-0">
-                    <h2 class="text-2xl font-bold text-white sm:text-3xl">
-                        Xush kelibsiz<span th:if="${currentUser != null and !#strings.isEmpty(currentUser.fullName)}"
-                                           th:text="|, ${currentUser.fullName}|">, Foydalanuvchi</span>!
-                    </h2>
-                    <p class="mt-1.5 text-base text-muted">
-                        Avtomoyka boshqaruv tizimi. Chapdagi menyudan kerakli bo'limni tanlang.
-                    </p>
-                </div>
-            </div>
-        </section>
-
-        <!-- ══ Bildirishnoma sozlamasi ═══════════════════════════════════════ -->
-        <section class="rounded-3xl border border-line bg-ink-850/90 p-6 shadow-2xl shadow-black/40 sm:p-8">
-            <h3 class="text-lg font-semibold text-white">Bildirishnomalar</h3>
-            <p class="mt-1.5 max-w-2xl text-sm text-muted">
-                Ovoz faqat xatolik va ogohlantirishlarda chalinadi — har bir saqlashda emas.
-                Bu yerdan uni butunlay o'chirib qo'yish mumkin; tanlov shu brauzerda saqlanadi.
-            </p>
-
-            <label class="mt-5 flex w-fit cursor-pointer select-none items-center gap-3 rounded-2xl border border-line bg-ink-800/60 py-2.5 pl-3 pr-4 transition hover:border-edge">
-                <span class="relative flex size-5 items-center justify-center">
-                    <input type="checkbox" data-notify-sound-toggle
-                           class="peer size-5 cursor-pointer appearance-none rounded-md border-2 border-brand-500/70 transition checked:border-brand-500 checked:bg-brand-500">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5"
-                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
-                         class="pointer-events-none absolute hidden size-3 text-white peer-checked:block">
-                        <path d="M20 6 9 17l-5-5"/>
+            <!-- 0. Jami summa (Boshlang'ich tanlangan) -->
+            <div data-stat-card="0" class="stat-card is-selected group">
+                <span class="stat-card-badge">
+                    <svg class="size-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <polyline points="20 6 9 17 4 12"></polyline>
                     </svg>
                 </span>
-                <span class="text-sm font-medium text-slate-200">Bildirishnoma ovozi</span>
-            </label>
-        </section>
+                <div class="flex items-center gap-3.5">
+                    <div class="flex size-11 shrink-0 items-center justify-center rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-400 shadow-sm transition group-hover:scale-105">
+                        <iconsax-icon name="profile-2user" type="bold" size="22" class="text-blue-400"></iconsax-icon>
+                    </div>
+                    <span class="truncate text-sm font-medium text-slate-300">Jami summa</span>
+                </div>
+                <div class="mt-4">
+                    <p id="statTotalAmount" class="text-2xl font-bold tracking-tight text-white sm:text-3xl">0</p>
+                    <p class="mt-1 text-xs font-normal text-slate-400">so'm</p>
+                </div>
+            </div>
 
-        <!-- ══ Ishlab chiquvchi uchun ════════════════════════════════════════
-             Bu blok mahsulot ekrani emas, ichki ma'lumotnoma: bildirishnoma
-             API'sining namunasi va yangi sahifa andozasi. -->
-        <section class="rounded-3xl border border-line bg-ink-850/90 p-6 shadow-2xl shadow-black/40 sm:p-8">
-            <div class="flex items-center gap-2.5">
-                <span class="rounded-lg border border-line bg-ink-800 px-2 py-0.5 text-2xs font-semibold uppercase text-subtle">
-                    Ishlab chiquvchi uchun
+            <!-- 1. Tozalash ishlari (Ishchi ulushi) -->
+            <div data-stat-card="1" class="stat-card group">
+                <span class="stat-card-badge">
+                    <svg class="size-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
                 </span>
-            </div>
-            <h3 class="mt-3 text-lg font-semibold text-white">Bildirishnoma chaqirish</h3>
-            <p class="mt-1.5 text-sm text-muted">
-                Istalgan joyda <code class="rounded-md bg-ink-800 px-1.5 py-0.5 text-xs text-brand-400">notify(status, matn)</code>
-                deb chaqiring. Statuslar: success, error, warning, info.
-            </p>
-
-            <div class="mt-5 flex flex-wrap gap-3">
-                <button type="button" data-notify-demo="success"
-                        class="flex h-11 items-center gap-2.5 rounded-2xl border border-emerald-500/25 bg-emerald-500/10 px-5 text-sm font-medium text-emerald-200 transition hover:bg-emerald-500/20">
-                    <iconsax-icon name="tick-circle" type="bold" size="18"></iconsax-icon>
-                    Success
-                </button>
-                <button type="button" data-notify-demo="error"
-                        class="flex h-11 items-center gap-2.5 rounded-2xl border border-red-500/25 bg-red-500/10 px-5 text-sm font-medium text-red-200 transition hover:bg-red-500/20">
-                    <iconsax-icon name="close-circle" type="bold" size="18"></iconsax-icon>
-                    Error
-                </button>
-                <button type="button" data-notify-demo="warning"
-                        class="flex h-11 items-center gap-2.5 rounded-2xl border border-amber-500/25 bg-amber-500/10 px-5 text-sm font-medium text-amber-200 transition hover:bg-amber-500/20">
-                    <iconsax-icon name="warning-2" type="bold" size="18"></iconsax-icon>
-                    Warning
-                </button>
-                <button type="button" data-notify-demo="info"
-                        class="flex h-11 items-center gap-2.5 rounded-2xl border border-brand-500/25 bg-brand-500/10 px-5 text-sm font-medium text-brand-400 transition hover:bg-brand-500/20">
-                    <iconsax-icon name="info-circle" type="bold" size="18"></iconsax-icon>
-                    Info
-                </button>
+                <div class="flex items-center gap-3.5">
+                    <div class="flex size-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 shadow-sm transition group-hover:scale-105">
+                        <iconsax-icon name="brush" type="bold" size="22" class="text-emerald-400"></iconsax-icon>
+                    </div>
+                    <span class="truncate text-sm font-medium text-slate-300">Tozalash ishlari</span>
+                </div>
+                <div class="mt-4">
+                    <p id="statWorkersShare" class="text-2xl font-bold tracking-tight text-white sm:text-3xl">0</p>
+                    <p class="mt-1 text-xs font-normal text-slate-400">so'm</p>
+                </div>
             </div>
 
-            <h3 class="mt-8 text-lg font-semibold text-white">Yangi sahifa qo'shish</h3>
-            <p class="mt-1.5 text-sm text-muted">
-                Sahifa shu ko'rinishda yozilsa, yon panel va yuqori panel avtomat qo'shiladi.
-            </p>
+            <!-- 2. Barcha xarajat (Xodim qarzi) -->
+            <div data-stat-card="2" class="stat-card group">
+                <span class="stat-card-badge">
+                    <svg class="size-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </span>
+                <div class="flex items-center gap-3.5">
+                    <div class="flex size-11 shrink-0 items-center justify-center rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-400 shadow-sm transition group-hover:scale-105">
+                        <iconsax-icon name="wallet-minus" type="bold" size="22" class="text-amber-400"></iconsax-icon>
+                    </div>
+                    <span class="truncate text-sm font-medium text-slate-300">Barcha xarajat</span>
+                </div>
+                <div class="mt-4">
+                    <p id="statWorkersDebt" class="text-2xl font-bold tracking-tight text-white sm:text-3xl">0/0</p>
+                    <p class="mt-1 text-xs font-normal text-slate-400">so'm</p>
+                </div>
+            </div>
 
-            <pre class="mt-5 scroll-x rounded-2xl border border-line bg-ink-950 p-5 text-xs leading-relaxed text-slate-300"
-                 data-overflow-watch><code>&lt;!DOCTYPE html&gt;
-&lt;html lang="uz" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout :: page('Sahifa nomi', ~{::main})}"&gt;
-&lt;body&gt;
-&lt;main id="main" class="flex-1 px-4 py-6 sm:px-6 lg:px-8"&gt;
-    ... sahifa mazmuni ...
-&lt;/main&gt;
-&lt;/body&gt;
-&lt;/html&gt;</code></pre>
+            <!-- 3. Foyda -->
+            <div data-stat-card="3" class="stat-card group">
+                <span class="stat-card-badge">
+                    <svg class="size-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </span>
+                <div class="flex items-center gap-3.5">
+                    <div class="flex size-11 shrink-0 items-center justify-center rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-400 shadow-sm transition group-hover:scale-105">
+                        <iconsax-icon name="wallet-check" type="bold" size="22" class="text-cyan-400"></iconsax-icon>
+                    </div>
+                    <span class="truncate text-sm font-medium text-slate-300">Foyda</span>
+                </div>
+                <div class="mt-4">
+                    <p id="statProfit" class="text-2xl font-bold tracking-tight text-white sm:text-3xl">0</p>
+                    <p class="mt-1 text-xs font-normal text-slate-400">so'm</p>
+                </div>
+            </div>
 
-            <p class="mt-4 text-sm text-subtle">
-                Menyuga qo'shish uchun <code class="rounded-md bg-ink-800 px-1.5 py-0.5 text-xs text-slate-300">fragments/sidebar.html</code>
-                ichidagi ro'yxatga bitta qator qo'shing.
-            </p>
-        </section>
+            <!-- 4. Buyurtmalar -->
+            <div data-stat-card="4" class="stat-card group">
+                <span class="stat-card-badge">
+                    <svg class="size-3 stroke-[3]" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </span>
+                <div class="flex items-center gap-3.5">
+                    <div class="flex size-11 shrink-0 items-center justify-center rounded-full bg-purple-500/15 border border-purple-500/30 text-purple-400 shadow-sm transition group-hover:scale-105">
+                        <iconsax-icon name="user" type="bold" size="22" class="text-purple-400"></iconsax-icon>
+                    </div>
+                    <span class="truncate text-sm font-medium text-slate-300">Buyurtmalar</span>
+                </div>
+                <div class="mt-4">
+                    <p id="statTotalOrders" class="text-2xl font-bold tracking-tight text-white sm:text-3xl">0</p>
+                    <p class="mt-1 text-xs font-normal text-slate-400">ta</p>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ══ 2. FILTERLAR (Sana oralig'i & Tezkor filtrlar) ═════════════════════ -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+
+            <!-- Sana oralig'i filtri (Start Date & End Date) -->
+            <div class="flex flex-wrap items-center gap-2.5">
+                <div class="group inline-flex items-center gap-2 rounded-xl border border-[var(--line)] bg-[#0e131b]/90 px-3.5 py-2 text-sm text-slate-300 shadow-sm transition hover:border-slate-600 focus-within:border-blue-500/70 focus-within:ring-2 focus-within:ring-blue-500/20">
+                    <iconsax-icon name="calendar-edit" type="bold" size="18" class="text-blue-400 shrink-0"></iconsax-icon>
+                    <div class="flex items-center gap-2">
+                        <input type="date" id="dateRangeStart" value="2026-01-01"
+                               class="bg-transparent text-xs sm:text-sm font-semibold tracking-wide text-white outline-none cursor-pointer [color-scheme:dark]"
+                               title="Boshlanish sanasi" />
+                        <span class="text-slate-500 select-none font-bold">—</span>
+                        <input type="date" id="dateRangeEnd" value="2026-06-06"
+                               class="bg-transparent text-xs sm:text-sm font-semibold tracking-wide text-white outline-none cursor-pointer [color-scheme:dark]"
+                               title="Tugash sanasi" />
+                    </div>
+                    <button type="button" id="resetDateRangeBtn" title="Filtrni tozalash"
+                            class="ml-1 text-slate-500 hover:text-white transition p-1 rounded-lg hover:bg-white/[0.06]">
+                        <iconsax-icon name="rotate-left" type="linear" size="16"></iconsax-icon>
+                    </button>
+                </div>
+
+                <!-- Tezkor sana presetlari (Quick Chips) -->
+                <div class="flex items-center gap-1.5 overflow-x-auto py-1">
+                    <button type="button" class="quick-date-chip is-active" data-preset="all">Barchasi</button>
+                    <button type="button" class="quick-date-chip" data-preset="today">Bugun</button>
+                    <button type="button" class="quick-date-chip" data-preset="7days">7 kun</button>
+                    <button type="button" class="quick-date-chip" data-preset="30days">30 kun</button>
+                    <button type="button" class="quick-date-chip" data-preset="this_month">Shu oy</button>
+                    <button type="button" class="quick-date-chip" data-preset="this_year">Bu yil</button>
+                </div>
+            </div>
+
+            <!-- Filtrlangan buyurtmalar holati ko'rsatkichi -->
+            <div id="dateFilterStatus" class="text-xs text-slate-400 font-medium">
+                Sana oralig'i: <span class="text-blue-400 font-semibold" id="filterStatusText">Barcha sanalar</span>
+            </div>
+
+        </div>
+
+        <!-- ══ 3. O'RTA QATOR: Oylik grafigi va Xodimlar ko'rsatkichi ═══════════════ -->
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-12">
+
+            <!-- Chap ustun: Oylik grafik (7 col) -->
+            <div class="rounded-2xl border border-[var(--line)] bg-[#0e131b]/90 p-5 sm:p-6 shadow-lg shadow-black/20 lg:col-span-7">
+
+                <!-- ══ GRAFIK SARLAVHASI VA DAVR FILTRLARI (Oylik / Yillik) ═══════════════ -->
+                <div class="mb-5 flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between border-b border-[var(--line)] pb-4">
+                    <div>
+                        <h3 id="chartHeaderTitle" class="text-base font-semibold text-white tracking-tight">Daromad dinamikasi</h3>
+                        <p id="chartHeaderSubtitle" class="mt-0.5 text-xs text-slate-400">Ko'rsatkichlar tahlili</p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2.5">
+                        <!-- Oylik / Yillik Segmented Switch -->
+                        <div class="period-segmented-wrap">
+                            <button type="button" id="periodMonthlyBtn" class="period-toggle-btn is-active">
+                                <iconsax-icon name="calendar-2" type="bold" size="16"></iconsax-icon>
+                                <span>Oylik</span>
+                            </button>
+                            <button type="button" id="periodYearlyBtn" class="period-toggle-btn">
+                                <iconsax-icon name="calendar" type="bold" size="16"></iconsax-icon>
+                                <span>Yillik</span>
+                            </button>
+                        </div>
+
+                        <!-- Oylik tanlanganda ko'rinadigan OY & YIL picker -->
+                        <div id="monthPickerBox" class="date-picker-box" style="display: inline-flex;">
+                            <iconsax-icon name="calendar-edit" type="bold" size="16" class="text-blue-400"></iconsax-icon>
+                            <input type="month" id="chartMonthInput" value="2026-09" title="Oy va yilni tanlang" />
+                        </div>
+
+                        <!-- Yillik tanlanganda ko'rinadigan FAQAT YIL picker (boshida yashirin) -->
+                        <div id="yearPickerBox" class="date-picker-box hidden" style="display: none;">
+                            <iconsax-icon name="calendar-1" type="bold" size="16" class="text-blue-400"></iconsax-icon>
+                            <input type="number" id="chartYearInput" min="2020" max="2099" step="1" value="2026" class="w-20 text-center" title="Yilni tanlang" />
+                        </div>
+                    </div>
+                </div>
+                <!-- Chart.js Canvas konteyneri -->
+                <div class="relative h-[260px] w-full select-none pt-2 sm:h-[280px]">
+                    <canvas id="dashboardChart" class="w-full h-full"></canvas>
+                </div>
+            </div>
+
+            <!-- O'ng ustun: Xodimlar unumdorligi (5 col) -->
+            <div class="flex flex-col justify-start rounded-2xl border border-[var(--line)] bg-[#0e131b]/90 p-5 sm:p-6 shadow-lg shadow-black/20 lg:col-span-5 gap-4 min-h-[360px]">
+                <div class="flex items-center justify-between border-b border-[var(--line)] pb-3">
+                    <div>
+                        <h3 class="text-base font-semibold text-white tracking-tight">Xodimlar ko'rsatkichi</h3>
+                        <p class="mt-0.5 text-xs text-slate-400">Unumdorlik reytingi (yuqoridan pastga)</p>
+                    </div>
+                    <span id="workersCountBadge" class="rounded-full bg-blue-500/10 px-2.5 py-0.5 text-xs font-medium text-blue-400 border border-blue-500/20">0 xodim</span>
+                </div>
+                <div id="workersProgressContainer" class="relative flex-1 w-full min-h-[260px] flex items-center justify-center">
+                    <canvas id="workersChart" class="w-full h-full"></canvas>
+                    <div id="workersNoData" class="hidden absolute inset-0 flex flex-col items-center justify-center text-center text-slate-500">
+                        <iconsax-icon name="user" type="linear" size="32" class="opacity-40 mb-2"></iconsax-icon>
+                        <p class="text-xs">Ushbu davrda xodimlar ma'lumotlari mavjud emas</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ══ 4. QUYI QISM: BUYURTMALAR JADVALI ═══════════════════════════════════ -->
+        <div class="overflow-hidden rounded-2xl border border-[var(--line)] bg-[#0e131b]/90 shadow-lg shadow-black/20">
+
+            <!-- Jadval sarlavhasi, qidiruv va Excel tugmasi -->
+            <div class="flex flex-col gap-4 border-b border-[var(--line)] p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                    <h3 class="text-lg font-semibold text-white">Buyurtmalar</h3>
+                    <p class="mt-0.5 text-xs text-slate-400">Barcha ro'yxatga olingan xizmatlar</p>
+                </div>
+
+                <!-- Qidiruv va Excel tugmasi -->
+                <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
+                    <!-- Qidiruv maydoni -->
+                    <div class="relative w-full sm:w-64">
+                        <iconsax-icon name="search-normal" type="linear" size="18"
+                                      class="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></iconsax-icon>
+                        <input id="ordersSearchInput" type="text" placeholder="Qidirish..."
+                               class="h-10 w-full rounded-xl border border-[var(--line)] bg-[#090d13] pl-10 pr-4 text-sm text-white outline-none placeholder:text-slate-500 transition focus:border-blue-500/60 focus:ring-2 focus:ring-blue-500/15" />
+                    </div>
+
+                    <!-- Excel ga yuklab olish tugmasi -->
+                    <button type="button" id="exportExcelBtn"
+                            class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 h-10 text-xs sm:text-sm font-semibold text-emerald-400 shadow-sm transition hover:bg-emerald-500/20 hover:border-emerald-500/50 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shrink-0"
+                            title="Jadvalni Excel (.xlsx) formatida yuklab olish">
+                        <iconsax-icon name="document-download" type="bold" size="18" class="text-emerald-400"></iconsax-icon>
+                        <span>Excel</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Jadval -->
+            <div class="overflow-x-auto" data-overflow-watch>
+                <table class="w-full min-w-[860px] text-left border-collapse">
+                    <thead class="border-b border-[var(--line)] bg-[#0a0e14]">
+                        <!-- 1-qator sarlavhalar -->
+                        <tr class="text-xs uppercase tracking-wider text-slate-400">
+                            <th rowspan="2" class="w-14 px-5 py-3.5 font-medium border-r border-[var(--line)] text-center">№</th>
+                            <th rowspan="2" class="px-5 py-3.5 font-medium border-r border-[var(--line)]">Avtoraqam</th>
+                            <th rowspan="2" class="px-5 py-3.5 font-medium border-r border-[var(--line)]">Model</th>
+                            <th rowspan="2" class="px-5 py-3.5 font-medium border-r border-[var(--line)]">Xizmat</th>
+                            <th rowspan="2" class="px-5 py-2.5 font-medium border-r border-[var(--line)]">Narx</th>
+                            <th rowspan="2" class="px-5 py-2.5 font-medium border-r border-[var(--line)]">Ishchi ulushi</th>
+                            <th rowspan="2" class="px-5 py-3.5 font-medium">Boshlanish</th>
+                            <th rowspan="2" class="px-5 py-3.5 font-medium">Tugash</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="ordersTableBody" class="divide-y divide-[var(--line)] text-sm">
+                        <!-- Dinamik buyurtmalar qatorlari JS orqali yuklanadi -->
+                        <tr id="ordersLoadingRow">
+                            <td colspan="8" class="px-5 py-12 text-center text-slate-400">
+                                <div class="inline-flex items-center gap-3">
+                                    <div class="size-4 animate-spin rounded-full border-2 border-blue-500 border-t-transparent"></div>
+                                    <span class="text-sm font-medium">Buyurtmalar yuklanmoqda...</span>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Bo'sh qidiruv yoki ma'lumot yo'qligi natijasi -->
+            <div id="noOrdersFound" class="hidden py-12 text-center">
+                <iconsax-icon name="search-normal" type="linear" size="32" class="mx-auto text-slate-500"></iconsax-icon>
+                <p class="mt-2 text-sm font-medium text-slate-300">Hech qanday buyurtma topilmadi</p>
+                <p class="text-xs text-slate-500">Qidiruv so'zini yoki sanani o'zgartirib ko'ring</p>
+            </div>
+
+            <!-- Jadval ostidagi Pagination bloki -->
+            <div id="ordersPaginationContainer" class="flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[var(--line)] px-5 py-4 bg-[#0a0e14]/60">
+                <div class="text-xs text-slate-400">
+                    Jami <span id="paginationTotalCount" class="font-semibold text-white">0</span> ta buyurtmadan 
+                    <span id="paginationRangeText" class="font-semibold text-white">0 - 0</span> ko'rsatilmoqda
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" id="paginationPrevBtn" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 bg-[#131a24] hover:bg-[#1c2635] border border-[var(--line)] rounded-lg transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+                        <iconsax-icon name="arrow-left-2" type="linear" size="14"></iconsax-icon>
+                        <span>Oldingi</span>
+                    </button>
+                    <div id="paginationPagesList" class="flex items-center gap-1">
+                        <!-- Sahifalar raqamlari -->
+                    </div>
+                    <button type="button" id="paginationNextBtn" class="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-300 bg-[#131a24] hover:bg-[#1c2635] border border-[var(--line)] rounded-lg transition disabled:opacity-40 disabled:pointer-events-none cursor-pointer">
+                        <span>Keyingi</span>
+                        <iconsax-icon name="arrow-right-3" type="linear" size="14"></iconsax-icon>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
     </div>
 
+    <script th:src="@{/js/lib/chart.js}" defer></script>
+    <script th:src="@{/js/lib/xlsx.full.min.js}" defer></script>
     <script th:src="@{/js/pages/dashboard.js}" defer></script>
 </main>
 
