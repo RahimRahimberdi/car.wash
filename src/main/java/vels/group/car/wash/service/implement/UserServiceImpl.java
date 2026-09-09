@@ -168,6 +168,20 @@ public class UserServiceImpl implements UserService {
         return map(user);
     }
 
+    @Transactional(readOnly = true)
+    @Override
+    public List<PaymentHistoryData> getMinePaymentHistory(LocalDateTime start, LocalDateTime end) {
+        Users user = securityUtil.getCurrentUser();
+        return paymentHistoryRepository.findMineHistory(user.getId(), start, end).stream().map(paymentHistory -> PaymentHistoryData.builder().id(paymentHistory.getId()).amount(paymentHistory.getAmount()).paymentAt(paymentHistory.getPaymentAt()).build()).toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Override
+    public BigDecimal getMineDebt() {
+        Users user = securityUtil.getCurrentUser();
+        return employeePaymentRepository.getCurrentDebt(user.getId());
+    }
+
     @Override
     @Transactional(readOnly = true)
     public List<UserResponse> findAll() {

@@ -84,10 +84,9 @@ public class OrdersServiceImpl implements OrdersService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<OrdersResponse> getMine() {
-        Company company = securityUtil.getCurrentCompany();
+    public List<OrdersResponse> getMine(LocalDateTime start, LocalDateTime end) {
         Users user = securityUtil.getCurrentUser();
-        return ordersRepository.findAllByUserIdAndCompanyId(user.getId(), company.getId()).stream().map(this::toResponse).toList();
+        return ordersRepository.findAllByUserIdAndCompanyId(user.getId(), user.getCompany().getId(), start, end).stream().map(this::toResponse).toList();
     }
 
     @Override

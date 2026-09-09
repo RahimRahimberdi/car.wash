@@ -39,9 +39,11 @@ public interface OrdersRepository extends JpaRepository<Orders, Long> {
             LEFT JOIN FETCH o.services
             WHERE o.user.id = :userId
             AND o.company.id = :companyId
+            AND (:start IS NULL OR o.createdAt >= :start)
+            AND (:end IS NULL OR o.createdAt <= :end)
             ORDER BY o.createdAt DESC
             """)
-    List<Orders> findAllByUserIdAndCompanyId(@Param("userId") Long userId, @Param("companyId") Long companyId);
+    List<Orders> findAllByUserIdAndCompanyId(@Param("userId") Long userId, @Param("companyId") Long companyId, @Param("start") LocalDateTime start, @Param("end") LocalDateTime end);
 
     @Query("""
             SELECT DISTINCT o

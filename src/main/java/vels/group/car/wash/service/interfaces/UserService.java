@@ -7,6 +7,7 @@ import vels.group.car.wash.model.dto.user.UserResponse;
 import vels.group.car.wash.model.entity.Company;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface UserService {
@@ -22,6 +23,10 @@ public interface UserService {
     UserResponse update(Long id, UserRequest request);
 
     UserResponse findById(Long id);
+
+    List<PaymentHistoryData> getMinePaymentHistory(LocalDateTime start, LocalDateTime end);
+
+    BigDecimal getMineDebt();
 
     List<UserResponse> findAll();
 

@@ -7,6 +7,7 @@ import vels.group.car.wash.model.dto.orders.*;
 import vels.group.car.wash.model.dto.response.SuccessResponse;
 import vels.group.car.wash.service.interfaces.OrdersService;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -42,8 +43,8 @@ public class OrdersResource {
     }
 
     @GetMapping("/mine")
-    public ResponseEntity<SuccessResponse<List<OrdersResponse>>> getMine() {
-        return ResponseEntity.ok(SuccessResponse.of("Success", ordersService.getMine()));
+    public ResponseEntity<SuccessResponse<List<OrdersResponse>>> getMine(@RequestParam(required = false) LocalDateTime start, @RequestParam(required = false) LocalDateTime end) {
+        return ResponseEntity.ok(SuccessResponse.of("Success", ordersService.getMine(start, end)));
     }
 
     @GetMapping("/status")

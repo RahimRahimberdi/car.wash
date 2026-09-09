@@ -11,6 +11,7 @@ import vels.group.car.wash.model.dto.user.UserRequest;
 import vels.group.car.wash.service.interfaces.UserService;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @RestController
@@ -28,6 +29,16 @@ public class UserResource {
     @GetMapping("/{employeePaymentId}/history")
     public ResponseEntity<SuccessResponse<List<PaymentHistoryData>>> getPaymentHistory(@PathVariable Long employeePaymentId) {
         return ResponseEntity.ok(SuccessResponse.of("Success", userService.getPaymentHistory(employeePaymentId)));
+    }
+
+    @GetMapping("/mine/payments/history")
+    public ResponseEntity<SuccessResponse<List<PaymentHistoryData>>> getMinePaymentHistory(@RequestParam(required = false) LocalDateTime start, @RequestParam(required = false) LocalDateTime end) {
+        return ResponseEntity.ok(SuccessResponse.of("Success", userService.getMinePaymentHistory(start, end)));
+    }
+
+    @GetMapping("/mine/debt")
+    public ResponseEntity<SuccessResponse<BigDecimal>> getMineDebt() {
+        return ResponseEntity.ok(SuccessResponse.of("Success", userService.getMineDebt()));
     }
 
     @PostMapping("/pay/{employeePaymentId}")

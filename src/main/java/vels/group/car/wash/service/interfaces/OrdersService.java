@@ -2,6 +2,7 @@ package vels.group.car.wash.service.interfaces;
 
 import vels.group.car.wash.model.dto.orders.*;
 
+import java.time.LocalDateTime;
 import java.util.List;
 
 public interface OrdersService {
@@ -12,7 +13,7 @@ public interface OrdersService {
 
     List<OrdersResponse> getAll();
 
-    List<OrdersResponse> getMine();
+    List<OrdersResponse> getMine(LocalDateTime start, LocalDateTime end);
 
     List<OrdersResponse> getByStatus(Boolean finished, Boolean canceled);
 
